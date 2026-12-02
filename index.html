@@ -2001,6 +2001,9 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
 .cf-echo-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;margin-top:6px;font-size:.82rem}
 .cf-echo-rows span{display:block;font-size:.68rem;color:#667085;text-transform:uppercase;letter-spacing:.03em}
 
+.cf-kccq-given select{max-width:110px}
+.cf-kccq.cf-kccq-off .cf-kccq-score,.cf-kccq.cf-kccq-off .cf-kccq-date{opacity:.45}
+
 </style>
 
 </head>
@@ -2956,6 +2959,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                     <div class="col-12">
                         <div class="cf-kccq" id="cfKccqMount">
                             <div class="cf-kccq-title"><i class="fa fa-clipboard-check"></i> KCCQ quality-of-life score</div>
+                            <div class="cf-kccq-given"><label>KCCQ given</label><select class="form-select" id="V_KCCQ_Given" onchange="if(window.CFUI&&CFUI.onKccqGiven)CFUI.onKccqGiven()"><option>No</option><option>Yes</option></select></div>
                             <div class="cf-kccq-score"><label>KCCQ (0–100)</label></div>
                             <div class="cf-kccq-date"><label>Date completed</label><input type="date" class="form-control" id="V_KCCQ_Date"></div>
                             <div class="cf-kccq-hint" id="cfKccqHint"></div>
@@ -3459,6 +3463,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                     <h6 class="col-12 text-secondary"><i class="fa fa-syringe"></i> HF Vaccinations (this visit)</h6>
                     <div class="col-12" id="vaccBlock"></div>
                     <!-- Hidden persistence fields populated by the vaccination UI -->
+<input type="hidden" id="V_Vacc_Influenza_Requested"><input type="hidden" id="V_Vacc_COVID_Requested"><input type="hidden" id="V_Vacc_RSV_Requested"><input type="hidden" id="V_Vacc_PSV2_Requested"><input type="hidden" id="V_Vacc_Shingrix_Requested">
                     <input type="hidden" id="V_Vacc_Influenza">      <input type="hidden" id="V_Vacc_Influenza_Date">
                     <input type="hidden" id="V_Vacc_Pneumococcal">   <input type="hidden" id="V_Vacc_Pneumococcal_Date">
                     <input type="hidden" id="V_Vacc_COVID">          <input type="hidden" id="V_Vacc_COVID_Date">
@@ -3694,7 +3699,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 <div class="row g-3">
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-check-circle"></i> Quadruple Therapy · LVEF &lt;50%</div><div class="analytics-chart-wrap-sm"><canvas id="chartQuad"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-gauge-high"></i> GDMT at Target Dose</div><div class="analytics-chart-wrap-sm"><canvas id="chartMaxGDMT"></canvas></div></div></div>
-                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> Recovered LV</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> Improved EF (HFimpEF) · HFrEF patients</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-hand-holding-medical"></i> Treatment Compliance <small class="text-muted" style="font-weight:normal;font-size:0.7rem;">(latest visit)</small></div><div class="analytics-chart-wrap-sm"><canvas id="chartCompliance"></canvas></div></div></div>
                 </div>
             </div>
@@ -5481,6 +5486,7 @@ function buildVaccBlock(){
             html+='<i class="fa fa-circle-check me-1"></i>Already given on <strong>'+_fmtVaccDate(prior)+'</strong>';
             html+='</div>';
         } else {
+            html+='<div class="d-flex gap-2 mt-2 align-items-center flex-wrap"><label class="small fw-bold mb-0">Requested</label><select class="form-select form-select-sm cf-vacc-req" style="max-width:90px;" id="vacc_'+v.id+'_req" data-vacc="'+v.id+'" onchange="var h=document.getElementById(\'V_Vacc_'+v.id+'_Requested\');if(h)h.value=this.value;"><option>No</option><option>Yes</option></select></div>';
             html+='<div class="d-flex gap-2 mt-2 align-items-center flex-wrap" id="vacc_'+v.id+'_choice" data-vacc-state="No">';
             html+='<button type="button" class="btn btn-sm btn-outline-success" id="vacc_'+v.id+'_given" onclick="setVaccState(\''+v.id+'\',\'Yes\')"><i class="fa fa-circle-check me-1"></i>Given</button>';
             html+='<button type="button" class="btn btn-sm btn-danger" id="vacc_'+v.id+'_not" onclick="setVaccState(\''+v.id+'\',\'No\')"><i class="fa fa-circle-xmark me-1"></i>Not Given</button>';
@@ -5500,6 +5506,7 @@ function buildVaccBlock(){
     html+='<div class="col-12 mt-2"><label>Other Vaccinations / Notes</label><input type="text" class="form-control" id="vacc_notes_input" placeholder="Any other vaccines or notes" oninput="onVaccNotesChange()"></div>';
     wrap.innerHTML=html;
     syncVaccFromHidden();
+    document.querySelectorAll('.cf-vacc-req').forEach(function(sel){var h=document.getElementById('V_Vacc_'+sel.getAttribute('data-vacc')+'_Requested');sel.value=(h&&h.value==='Yes')?'Yes':'No';});
 }
 
 // Mirror the visible notes input into the hidden persistence field.
@@ -11256,7 +11263,7 @@ function editPt(id){
     }
     var d=PC[id];editingDocId=id;currentPatientId=id;
     if(typeof showOpenPatientAlarmLoading==='function')showOpenPatientAlarmLoading(d&&d.Patient_Name);
-    Object.keys(d).forEach(function(k){var el=document.getElementById(k);if(el)el.value=d[k]||"";});
+    Object.keys(d).forEach(function(k){if(/^V_/.test(k)&&k!=='V_Height')return;var el=document.getElementById(k);if(el)el.value=d[k]||"";});
     if(typeof ensureNationalityOption==='function'){
         ensureNationalityOption(d.Nationality||'');
         var _nat=document.getElementById('Nationality');if(_nat&&d.Nationality)_nat.value=d.Nationality;
@@ -12273,7 +12280,7 @@ function buildSurvival(){
 // ---------- GDMT CASCADE (FIG 2) ----------
 function buildCascade(){
     var d=allPatientsData;
-    var hfref = d.filter(function(p){return _hfPheno(p)==='HFrEF';});
+    var hfref = d.filter(function(p){return window._cfIsHFrEF ? _cfIsHFrEF(p) : _hfPheno(p)==='HFrEF';});
     // Pillar flags (latest meds when available)
     function on(p,key){
         var m = p._latestMeds || {};
@@ -12469,7 +12476,7 @@ function buildKCCQChange(visMap){
 // ---------- QUALITY BENCHMARKS (FIG 5) ----------
 function buildQuality(){
     var d=allPatientsData;
-    var hfref = d.filter(function(p){return _hfPheno(p)==='HFrEF';});
+    var hfref = d.filter(function(p){return window._cfIsHFrEF ? _cfIsHFrEF(p) : _hfPheno(p)==='HFrEF';});
     var n=hfref.length;
     // Calculate our rates
     function rate(fn){ return n? 100*hfref.filter(fn).length/n : 0; }
@@ -17520,6 +17527,28 @@ var CF = (function () {
     ['Ferinject', 'Ferrosac'].forEach(function (k) { var d = hist && hist.drugs && hist.drugs[k]; if (d && d.events) out = out.concat(d.events); });
     return out;
   }
+  // Update 37: vaccines requested at a visit and not yet recorded as given on or after that date
+  function pendingVaccines(visits) {
+    var vs = (visits || []).filter(function (v) { return visitIso(v); }), out = [];
+    VACC.forEach(function (c) {
+      var reqs = vs.filter(function (v) { return s(v['V_Vacc_' + c[0] + '_Requested']) === 'Yes'; }).map(function (v) { return { date: visitIso(v), type: v.visitType || 'Visit' }; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      if (!reqs.length) return;
+      var r = reqs[reqs.length - 1];
+      var given = vs.some(function (v) { var d = iso(v['V_Vacc_' + c[0] + '_Date']) || (s(v['V_Vacc_' + c[0]]) === 'Yes' ? visitIso(v) : ''); return d && d >= r.date; });
+      if (!given) out.push({ id: c[0], label: c[1], date: r.date, source: r.type, days: daysBetween(r.date, todayIso()) });
+    });
+    return out;
+  }
+  // Update 37: improved EF (HFimpEF, universal definition): baseline LVEF <=40%, a later LVEF >40% with a rise of >=10 points.
+  function efImprovement(p, A) {
+    A = A || analyse(p, []);
+    var ef = (A.S.EF || []).filter(function (o) { return o.value != null; }).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    if (!ef.length) return { baseline: null, latest: null, hfref: false, improved: false, followUp: false };
+    var b = ef[0], later = ef.slice(1).filter(function (o) { return o.date > b.date || o !== b; });
+    var best = later.length ? later.reduce(function (m, o) { return o.value > m.value ? o : m; }, later[0]) : null;
+    var improved = b.value <= 40 && later.some(function (o) { return o.value > 40 && o.value - b.value >= 10; });
+    return { baseline: b, latest: ef[ef.length - 1], best: best, hfref: b.value <= 40, improved: improved, followUp: later.length > 0 };
+  }
   function undatedAdmission(p) {
     p = p || {};
     var has = !!(snapshotFrom(p, 'A_') || legacySnapshot(p)) || ['Lab_K', 'Lab_Creat', 'Lab_eGFR', 'Lab_BNP', 'Lab_Hb', 'Admission_Reason'].some(function (k) { return s(p[k]); });
@@ -17539,7 +17568,7 @@ var CF = (function () {
     DRUGS: DRUGS, CLASS_LABEL: CLASS_LABEL, PILLARS: PILLARS, REASONS: REASONS, ACTIONS: ACTIONS, RULES: RULES, READMIT_BANDS: READMIT_BANDS,
     s: s, num: num, iso: iso, todayIso: todayIso, addDays: addDays, daysBetween: daysBetween, fmt: fmt, esc: esc,
     baseKey: baseKey, drugLabel: drugLabel, parseDose: parseDose, isIVDose: isIVDose, freqFromPreset: freqFromPreset, plausibility: plausibility,
-    readDrug: readDrug, doseText: doseText, pctTarget: pctTarget, gdmtTarget: gdmtTarget, gdmtEverReached: gdmtEverReached, undatedAdmission: undatedAdmission, echoAfterTarget: echoAfterTarget, vaccineStatus: vaccineStatus, lastEcho: lastEcho, lastRefill: lastRefill, deviceInfo: deviceInfo, ivIronEvents: ivIronEvents, pendingInvestigations: pendingInvestigations, INVEST: INVEST, targetFor: targetFor, targetCtx: targetCtx, TARGET_REF: TARGET_REF, TARGET_PEF: TARGET_PEF, presetsFor: presetsFor, nextPreset: nextPreset,
+    readDrug: readDrug, doseText: doseText, pctTarget: pctTarget, gdmtTarget: gdmtTarget, gdmtEverReached: gdmtEverReached, undatedAdmission: undatedAdmission, echoAfterTarget: echoAfterTarget, vaccineStatus: vaccineStatus, lastEcho: lastEcho, lastRefill: lastRefill, deviceInfo: deviceInfo, pendingVaccines: pendingVaccines, efImprovement: efImprovement, ivIronEvents: ivIronEvents, pendingInvestigations: pendingInvestigations, INVEST: INVEST, targetFor: targetFor, targetCtx: targetCtx, TARGET_REF: TARGET_REF, TARGET_PEF: TARGET_PEF, presetsFor: presetsFor, nextPreset: nextPreset,
     medSnapshots: medSnapshots, medHistory: medHistory, onClass: onClass, onPillar: onPillar,
     series: series, last: last, profile: profile, vitalStatus: vitalStatus, followUpStatus: followUpStatus,
     labSuggestions: labSuggestions, medSuggestions: medSuggestions, medReview: medReview, fastingAdvice: fastingAdvice, smokingStatus: smokingStatus, kccqStatus: kccqStatus, walkStatus: walkStatus, ironDose: ironDose, IRON: IRON, REVIEW: REVIEW, deviceSuggestions: deviceSuggestions, latestECG: latestECG, currentDevice: currentDevice, omtSince: omtSince, DEVICE: DEVICE, glp1Plan: glp1Plan,
@@ -18332,9 +18361,17 @@ var CFUI = (function () {
     mount.querySelector('.cf-kccq-score').appendChild(input);
     if (oldCol && oldCol.children.length <= 1) oldCol.style.display = 'none';
     input.addEventListener('input', renderKccqHint);
+    input.addEventListener('input', function () { var g = $('V_KCCQ_Given'); if (g && s(input.value) !== '') g.value = 'Yes'; syncKccqGiven(); });
     var d = $('V_KCCQ_Date');
     if (d) d.addEventListener('change', renderKccqHint);
     input.addEventListener('focus', function () { if (d && !d.value && val('Visit_Date')) d.value = val('Visit_Date'); });
+  }
+  // Update 37: KCCQ given Yes/No. "No" dims the score and date; a score entered sets it to Yes.
+  function syncKccqGiven() {
+    var g = $('V_KCCQ_Given'), m = $('cfKccqMount');
+    if (!g || !m) return;
+    if (s(val('V_KCCQ')) !== '' && g.value !== 'Yes') g.value = 'Yes';
+    m.classList.toggle('cf-kccq-off', g.value !== 'Yes');
   }
   function renderKccqHint() {
     var hint = $('cfKccqHint');
@@ -18856,6 +18893,11 @@ var CFUI = (function () {
     A.labs.forEach(function (l) {
       items.push({ lvl: levelOf('lab', l), icon: 'fa-vials', cat: 'Labs', title: l.labs + (l.level === 'upcoming' ? ' · due ' + CF.fmt(l.due) : l.level === 'urgent' ? ' · urgent' : ' · due ' + CF.fmt(l.due)), detail: l.because, btn: 'Enter result', act: 'lab:' + (LAB_FIELD[l.key] || 'V_Lab_Others') });
     });
+    try {
+      if (!A.vital.dead) CF.pendingVaccines(A.visits).forEach(function (q) {
+        items.push({ lvl: 'due', icon: 'fa-syringe', cat: 'Clinic', title: 'Requested: ' + q.label + ' vaccine', detail: 'Requested on ' + CF.fmt(q.date) + ' (' + q.source + ' visit' + (q.days != null ? ', ' + q.days + ' days ago' : '') + '). Not yet recorded as given; the alert clears when the dose is recorded.', btn: 'Record vaccine', act: 'alarm:vaccines' });
+      });
+    } catch (e) {}
     try {
       if (!A.vital.dead) CF.pendingInvestigations(ovState.p || {}, A.visits).forEach(function (q) {
         items.push({ lvl: 'due', icon: 'fa-clipboard-check', cat: 'Clinic', title: 'Requested: ' + q.label, detail: 'Requested on ' + CF.fmt(q.date) + ' (' + q.source + ' visit' + (q.days != null ? ', ' + q.days + ' days ago' : '') + '). Not yet recorded as performed; the alert clears when it is marked performed in a visit.', btn: 'Record result', act: 'lab:' + q.field });
@@ -19493,13 +19535,14 @@ var CFUI = (function () {
     ndcBind();
     // ECG "Performed" starts at No in every new visit
     wrap('clearVisitForm', function () { var e = $('V_ECG_Done'); if (e) { e.value = 'No'; if (typeof toggleVisitECGDetails === 'function') toggleVisitECGDetails(); } try { syncDeviceBlocks(); } catch (x) {} });
-    wrap('editVisit', function () { try { syncDeviceBlocks(); } catch (x) {} });
+    wrap('editVisit', function () { try { syncDeviceBlocks(); syncKccqGiven(); } catch (x) {} });
+    wrap('clearVisitForm', function () { try { syncKccqGiven(); } catch (x) {} });
     wrap('resetForm', function () { ndcSync(); });
     wrap('editPt', function () { setTimeout(scheduleAutoMax, 400); ndcSync(); });
   }
   return {
     install: install, openOverview: openOverview, startVisit: startVisit, headerChips: headerChips, smartBody: smartBody, renderAssist: renderAssist,
-    markVisitTouched: function () { visitTouched = true; }, admissionDateProblems: admissionDateProblems, onRequested: function () { markDirty(); }, syncDeviceBlocks: function () { syncDeviceBlocks(); }, calHistory: calHistory, renderPdf: renderPdf, pdfCss: pdfCss, patientReport: patientReport, riskFactors: riskFactors, refreshEditor: refreshEditor, clearDraft: clearDraft
+    markVisitTouched: function () { visitTouched = true; }, admissionDateProblems: admissionDateProblems, onRequested: function () { markDirty(); }, onKccqGiven: function () { syncKccqGiven(); markDirty(); }, syncDeviceBlocks: function () { syncDeviceBlocks(); }, calHistory: calHistory, renderPdf: renderPdf, pdfCss: pdfCss, patientReport: patientReport, riskFactors: riskFactors, refreshEditor: refreshEditor, clearDraft: clearDraft
   };
 })();
 CFUI.install();
@@ -19521,8 +19564,10 @@ CFUI.install();
   }
 
   // ---- computed helpers used by the patched analytics code ----
+  // Update 37: one HFrEF population for every GDMT count: living patients with latest LVEF <50% (ESC 2026)
+  window._cfIsHFrEF = function (p) { return !!(p && p._cf && p._cf.profile.esc2026 === 'HFrEF' && !p._cf.vital.dead); };
   window._cfQuad = function (p) {
-    if (p && p._cfPillars) return p._cfPillars.every(function (x) { return x.on; });
+    if (p && p._cfPillars) return !!(p._cf && p._cf.profile.esc2026 === 'HFrEF') && p._cfPillars.every(function (x) { return x.on; });
     return p && p.Quad_GDMT === 'Yes';
   };
   window._cfMaxDoses = function (p) {
@@ -19765,8 +19810,19 @@ CFUI.install();
     var rt = ref.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length, pt = pef.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length;
     cfChartNote('chartMaxGDMT', 'Current status, living patients with known LVEF (n=' + (ref.length + pef.length) + '). Any beta-blocker dose counts. LVEF &lt;50%: four pillars at target (' + rt + '/' + ref.length + '). LVEF ≥50%: SGLT2i, plus MRA if prescribed, at target (' + pt + '/' + pef.length + '). Targets: clinic dose sheets.');
     // the remaining two charts are unchanged from the original page
-    var rlv = d.filter(function (p) { return p.Recovered_LV === 'Yes'; }).length;
-    if (document.getElementById('chartRecoveredLV')) makeChart('chartRecoveredLV', 'doughnut', ['Recovered LV', 'Not recovered'], [{ data: [rlv, n - rlv], backgroundColor: ['#1d6f42', '#e9ecef'], borderWidth: 2 }], {});
+    // Improved EF among HFrEF patients only (baseline LVEF <=40%)
+    var imp = [0, 0, 0], hr = 0;
+    d.forEach(function (p) {
+      if (!p._cf) return;
+      var e = CF.efImprovement(p, p._cf);
+      if (!e.hfref) return;
+      hr++;
+      if (e.improved || (!e.followUp && p.Recovered_LV === 'Yes')) imp[0]++; else if (e.followUp) imp[1]++; else imp[2]++;
+    });
+    if (document.getElementById('chartRecoveredLV')) {
+      makeChart('chartRecoveredLV', 'doughnut', ['Improved EF', 'Not improved', 'No follow-up LVEF'], [{ data: imp, backgroundColor: ['#1d6f42', '#E53935', '#e9ecef'], borderWidth: 2 }], {});
+      cfChartNote('chartRecoveredLV', '<b>' + imp[0] + ' of ' + hr + ' HFrEF patients (' + (hr ? Math.round(imp[0] / hr * 100) : 0) + '%)</b> have improved EF' + (imp[0] + imp[1] ? '; ' + Math.round(imp[0] / (imp[0] + imp[1]) * 100) + '% of those with a follow-up LVEF' : '') + '. HFrEF = first recorded LVEF ≤40%. Improved = a later LVEF &gt;40% with a rise of ≥10 points (HFimpEF); the "Recovered LV" box counts only when no follow-up LVEF is recorded.');
+    }
     var cy = d.filter(function (p) { var v = p._latestVisit; return v && v.V_Compliance && String(v.V_Compliance).toLowerCase() === 'fully compliant'; }).length;
     var cTotal = d.filter(function (p) { return p._latestVisit && p._latestVisit.V_Compliance; }).length;
     if (document.getElementById('chartCompliance')) makeChart('chartCompliance', 'doughnut', ['Fully compliant', 'Other'], [{ data: [cy, Math.max(0, cTotal - cy)], backgroundColor: ['#2980b9', '#e74c3c'], borderWidth: 2 }], {});
@@ -20012,6 +20068,9 @@ var CFX = (function () {
     ['calc_SGLT2_PctTarget', 'numeric', '% of target dose'],
     ['calc_GDMT_Pillars', 'numeric', 'Number of GDMT pillars on (0–4)'],
     ['calc_Quad_GDMT', 'binary', '1 = all four pillars on'],
+    ['calc_LVEF_Baseline', 'numeric', 'First recorded LVEF (%)'],
+    ['calc_HFrEF_Baseline', 'binary', '1 = first recorded LVEF <=40%'],
+    ['calc_HFimpEF', 'binary', 'HFrEF patients only: 1 = a later LVEF >40% with a rise of >=10 points'],
     ['calc_GDMT_Target_Group', 'string', 'Target set used: HFrEF (LVEF <50%, four pillars; any beta-blocker dose counts) or HFpEF (LVEF >=50%, SGLT2i + MRA if prescribed)'],
     ['calc_GDMT_At_Target', 'binary', '1 = every drug in the target set at its target dose (clinic target-dose sheets)'],
     ['calc_Max_GDMT', 'binary', '1 = target set reached on any record (stays 1 afterwards): LVEF <50% RAS/MRA/SGLT2i at target + any beta-blocker; LVEF >=50% SGLT2i (+ MRA if prescribed) at target'],
@@ -20061,6 +20120,10 @@ var CFX = (function () {
     });
     out.calc_GDMT_Pillars = on;
     out.calc_Quad_GDMT = b(on === 4);
+    var ei = A ? CF.efImprovement(p, A) : null;
+    out.calc_LVEF_Baseline = ei && ei.baseline ? ei.baseline.value : '';
+    out.calc_HFrEF_Baseline = ei && ei.baseline ? b(ei.hfref) : '';
+    out.calc_HFimpEF = ei && ei.hfref ? b(ei.improved) : '';
     var gt = A ? CF.gdmtTarget(p, A.visits, A, pl) : null;
     out.calc_GDMT_Target_Group = gt ? gt.group : '';
     out.calc_GDMT_At_Target = gt && gt.group ? b(gt.reached) : '';
@@ -20310,8 +20373,8 @@ var CFX = (function () {
     });
     row('IHD', cnt(function (r) { return s(r.p.IHD) && !/^no$/i.test(s(r.p.IHD)); }));
     row('Current smoker', cnt(function (r) { return s(r.p.Smoker) === 'Current'; }));
-    var red = C.filter(function (x) { return x.c.calc_ESC2026_Group === 'HFrEF'; }), rn = red.length;
-    sec('GDMT in reduced EF (LVEF <50%, n=' + rn + ')');
+    var red = C.filter(function (x) { return x.c.calc_ESC2026_Group === 'HFrEF' && x.c.calc_Dead !== 1; }), rn = red.length;
+    sec('GDMT in reduced EF (living, LVEF <50%, n=' + rn + ')');
     [['RAS', 'ARNI / ACEi / ARB'], ['BB', 'Beta-blocker'], ['MRA', 'MRA'], ['SGLT2', 'SGLT2 inhibitor']].forEach(function (k) {
       var onN = red.filter(function (x) { return x.c['calc_' + k[0] + '_On'] === 1; }).length;
       var tgt = red.filter(function (x) { return x.c['calc_' + k[0] + '_PctTarget'] !== '' && x.c['calc_' + k[0] + '_PctTarget'] >= 100; }).length;
@@ -20322,6 +20385,8 @@ var CFX = (function () {
     row('All 4 at target dose', red.filter(function (x) { return x.c.calc_GDMT_At_Target === 1; }).length, rn);
     row('Maximum GDMT doses reached (ever)', red.filter(function (x) { return x.c.calc_Max_GDMT === 1; }).length, rn);
     row('Pillars per patient (mean ± SD)', ms(red.map(function (x) { return x.c.calc_GDMT_Pillars; })));
+    var hfr = C.filter(function (x) { return x.c.calc_HFrEF_Baseline === 1; });
+    row('Improved EF (HFimpEF) among HFrEF (first LVEF ≤40%)', hfr.filter(function (x) { return x.c.calc_HFimpEF === 1; }).length, hfr.length);
     sec('Admissions');
     row('At least one HF admission', C.filter(function (x) { return x.c.calc_HF_Admissions_N > 0; }).length);
     row('HF readmission ≤30 days', C.filter(function (x) { return x.c.calc_HF_Readm_30d === 1; }).length);
