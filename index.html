@@ -3488,7 +3488,12 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                             <label class="text-danger fw-bold">Next Appointment Date</label>
                             <input type="date" class="form-control border-danger" id="Next_Appt">
                         </div>
-                        <div class="col-12 col-md-8">
+                        <div class="col-12 col-md-3">
+                            <label class="text-muted">Clinic</label>
+                            <select class="form-select" id="Next_Appt_Clinic" onchange="cfApptClinicHint()"><option value="">Select…</option><option value="Regular HF clinic">Regular HF clinic</option><option value="Tuesday afternoon clinic">Tuesday afternoon clinic</option></select>
+                            <div id="Next_Appt_Clinic_Hint" class="small text-warning mt-1" style="display:none"></div>
+                        </div>
+                        <div class="col-12 col-md-5">
                             <label class="text-muted">Notes (optional)</label>
                             <input type="text" class="form-control" id="Next_Appt_Notes" placeholder="e.g. clinic name, reason, special instructions..."><input type="hidden" id="V_Next_Appt_Set">
                         </div>
@@ -4501,7 +4506,7 @@ function renderMainAlertsBody(){
             var color=item.daysUntil<=3?'danger':(item.daysUntil<=7?'warning':'info');
             html+='<div class="alert alert-'+color+' py-1 px-2 mb-1 d-flex justify-content-between align-items-center flex-wrap" style="font-size:0.82rem;">';
             html+='<span><b>'+(item.name||'Unknown')+'</b> <small class="text-muted">(File: '+(item.file||'-')+')</small></span>';
-            html+='<span><i class="fa fa-calendar"></i> '+item.date+' (in '+item.daysUntil+' day'+(item.daysUntil===1?'':'s')+')';
+            html+='<span>'+(item.clinic?'<span class="badge bg-secondary me-1">'+item.clinic+'</span>':'')+'<i class="fa fa-calendar"></i> '+item.date+' (in '+item.daysUntil+' day'+(item.daysUntil===1?'':'s')+')';
             if(item.id)html+=' <button class="btn btn-sm btn-outline-primary py-0 px-2 ms-2" style="font-size:0.72rem;" onclick="openPatientFromClinic(\''+item.id+'\')"><i class="fa fa-edit"></i> Open</button>';
             html+='</span>';
             html+='</div>';
@@ -4619,10 +4624,10 @@ function loadMainAlerts(){
             // Upcoming appointments (14-day list) AND full calendar map (all future)
             if(d.Next_Appt&&d.Next_Appt>=todayStr){
                 var da=Math.floor((new Date(d.Next_Appt)-new Date(todayStr))/(1000*60*60*24));
-                if(da<=14)_mainAlertsData.upcoming.push({name:d.Patient_Name,file:d.File_No,date:d.Next_Appt,daysUntil:da,id:id});
+                if(da<=14)_mainAlertsData.upcoming.push({name:d.Patient_Name,file:d.File_No,date:d.Next_Appt,daysUntil:da,id:id,clinic:d.Next_Appt_Clinic||''});
                 // Add to calendar (any future date, no 14-day cap)
                 if(!_mainAlertsData.apptByDay[d.Next_Appt])_mainAlertsData.apptByDay[d.Next_Appt]=[];
-                _mainAlertsData.apptByDay[d.Next_Appt].push({name:d.Patient_Name,file:d.File_No,doctor:d.Doctor_Name,id:id});
+                _mainAlertsData.apptByDay[d.Next_Appt].push({name:d.Patient_Name,file:d.File_No,doctor:d.Doctor_Name,id:id,clinic:d.Next_Appt_Clinic||''});
             }
             // Service reminders and vaccinations use the full visit history.
             patientPromises.push(
@@ -7122,7 +7127,7 @@ function _hasMeaningfulValue(v, opts){
     var s=String(v==null?'':v).trim();
     if(!s)return false;
     opts=opts||{};
-    if(opts.ignoreNo && (s==='No'||s==='N'||s==='None'))return false;
+    if(opts.ignoreNo && /^(no|n|none|nil|n\/a|na|-|not done|no arrhythmia)$/i.test(s))return false;
     return true;
 }
 function _dataHasAny(data, ids, opts){
@@ -7152,7 +7157,7 @@ function toggleDetailsBySelect(selId, wrapId, clearIds, yesVal){
 
 function restoreBaselineInvestigationFlags(data){
     data=data||{};
-    if(_dataHasAny(data,['ECG_LBBB','ECG_QRS','ECG_Arrhythmia','ECG_Pacing']))_setVal('ECG_Done','Yes');
+    if(_dataHasAny(data,['ECG_QRS','ECG_Arrhythmia','ECG_Pacing'],{ignoreNo:true})||data.ECG_LBBB==='Yes')_setVal('ECG_Done','Yes');
     if(_dataHasAny(data,['ECHO','Echo_EDVI','Echo_ESVI','Echo_EF']))_setVal('Echo_Done','Yes');
     if(_dataHasAny(data,['CMR_CT','CMR_LVEDVI','CMR_LVESVI','CMR_LVEF','CMR_RVEDI','CMR_RVEF','CMR_LGE','CMR_LGE_Pct','CMR_Others']))_setVal('CMR_Done','Yes');
     if(_dataHasAny(data,['CT_Angio','CT_Calcium','CT_Notes']))_setVal('CT_Done','Yes');
@@ -7166,7 +7171,7 @@ function restoreBaselineInvestigationFlags(data){
 
 function restoreVisitInvestigationFlags(data){
     data=data||{};
-    if(_dataHasAny(data,['V_QRS','V_Arrhythmia','V_Pacing_Mode','V_ECG_Image','V_ECG_Images'])||data.V_LBBB==='Yes'||data.V_Pacing_ECG==='Yes')_setVal('V_ECG_Done','Yes');
+    if(_dataHasAny(data,['V_QRS','V_Arrhythmia','V_Pacing_Mode','V_ECG_Image','V_ECG_Images'],{ignoreNo:true})||data.V_LBBB==='Yes'||data.V_Pacing_ECG==='Yes')_setVal('V_ECG_Done','Yes');
     if(_dataHasAny(data,['V_Holter_Date','V_Holter_Duration','V_Holter_MaxHR','V_Holter_MinHR','V_Holter_AvgHR','V_Holter_Arrhythmia','V_Holter_Findings']))_setVal('V_Holter_Done','Yes');
     if(_dataHasAny(data,['V_EF_Change','V_Echo_EDVI','V_Echo_ESVI','V_Echo_EF','V_Echo_Other']))_setVal('V_Echo_Done','Yes');
     if(_dataHasAny(data,['V_CMR_LVEDVI','V_CMR_LVESVI','V_CMR_LVEF','V_CMR_RVEDI','V_CMR_RVEF','V_CMR_LGE_Pct','V_CMR_Others'])||data.V_CMR_LGE==='Yes')_setVal('V_CMR_Done','Yes');
@@ -8641,7 +8646,7 @@ function _savePatientCore(){
     if(typeof syncDischargeStatusLegacy==='function')syncDischargeStatusLegacy();
     var data={};
     document.querySelectorAll('#hfForm input, #hfForm select, #hfForm textarea').forEach(function(el){
-        if(el.id&&el.type!=='file'&&!el.id.startsWith('V_')&&el.id!=='Next_Appt'&&el.id!=='Next_Appt_Notes'&&el.id!=='Visit_Date'&&el.id!=='Visit_Type'&&!el.id.endsWith('_Visible'))data[el.id]=el.value;
+        if(el.id&&el.type!=='file'&&!el.id.startsWith('V_')&&el.id!=='Next_Appt'&&el.id!=='Next_Appt_Notes'&&el.id!=='Next_Appt_Clinic'&&el.id!=='Visit_Date'&&el.id!=='Visit_Type'&&!el.id.endsWith('_Visible'))data[el.id]=el.value;
     });
     if(data.Discharge_OPD_Appt)data.Next_Appt=data.Discharge_OPD_Appt;
     // A discharge appointment recorded in a repeat admission also feeds the
@@ -8895,7 +8900,7 @@ function _commitVisitInline(){
     if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(pid,visitData,false);
     visitData.visitDate = vDate;
     visitData.visitType = (document.getElementById('Visit_Type')||{}).value || 'Routine';
-    var _nan1=document.getElementById('Next_Appt_Notes'); if(_nan1) visitData.Next_Appt_Notes=_nan1.value||'';
+    var _nan1=document.getElementById('Next_Appt_Notes'); if(_nan1) visitData.Next_Appt_Notes=_nan1.value||''; visitData.Next_Appt_Clinic=(document.getElementById('Next_Appt_Clinic')||{}).value||'';
     visitData.lastEditAt = new Date().toISOString();
     visitData.lastEditBy = _currentAuditUser();
     visitData.lastEditDoctor = _currentDoctorSelection();
@@ -8929,7 +8934,7 @@ function _commitNewVisitInline(){
     if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(pid,visitData,false);
     visitData.visitDate = vDate;
     visitData.visitType = (document.getElementById('Visit_Type')||{}).value || 'Routine';
-    var _nan2=document.getElementById('Next_Appt_Notes'); if(_nan2) visitData.Next_Appt_Notes=_nan2.value||'';
+    var _nan2=document.getElementById('Next_Appt_Notes'); if(_nan2) visitData.Next_Appt_Notes=_nan2.value||''; visitData.Next_Appt_Clinic=(document.getElementById('Next_Appt_Clinic')||{}).value||'';
     visitData.timestamp = new Date().toISOString();
     visitData.addedBy = _currentAuditUser();
     visitData.addedDoctor = _currentDoctorSelection();
@@ -8939,8 +8944,8 @@ function _commitNewVisitInline(){
             if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(pid);
             // Mirror Next_Appt onto the patient doc so the calendar / 14-day panel pick it up
             if(nextAppt){
-                db.collection("patients").doc(pid).update({Next_Appt:nextAppt});
-                if(typeof PC === 'object' && PC[pid]) PC[pid].Next_Appt = nextAppt;
+                db.collection("patients").doc(pid).update({Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||''});
+                if(typeof PC === 'object' && PC[pid]) { PC[pid].Next_Appt = nextAppt; PC[pid].Next_Appt_Clinic = visitData.Next_Appt_Clinic||''; }
             }
             return writeAuditEntry(pid, {action:'visit_add', changes:[], note:'Visit added on '+vDate+' ('+visitData.visitType+') — via Save Patient'});
         })
@@ -8964,6 +8969,7 @@ function saveVisit(){
     // Capture Next Appointment Notes on the visit record (the date itself mirrors onto the patient doc below)
     var _nextApptNotesEl=document.getElementById("Next_Appt_Notes");
     if(_nextApptNotesEl) visitData.Next_Appt_Notes=_nextApptNotesEl.value||'';
+    visitData.Next_Appt_Clinic=(document.getElementById('Next_Appt_Clinic')||{}).value||'';
     if(editingVisitId){
         // UPDATE existing visit
         visitData.lastEditAt = new Date().toISOString();
@@ -8974,8 +8980,8 @@ function saveVisit(){
             if(typeof persistFixedHeightForPatient==='function')persistFixedHeightForPatient(patientId, visitData.V_Height);
             if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(patientId,visitData,true);
             if(nextAppt){
-                db.collection("patients").doc(patientId).update({Next_Appt:nextAppt,lastEditAt:new Date().toISOString(),lastEditBy:_currentAuditUser(),lastEditDoctor:_currentDoctorSelection()});
-                if(PC[patientId])PC[patientId].Next_Appt=nextAppt;
+                db.collection("patients").doc(patientId).update({Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||'',lastEditAt:new Date().toISOString(),lastEditBy:_currentAuditUser(),lastEditDoctor:_currentDoctorSelection()});
+                if(PC[patientId]){PC[patientId].Next_Appt=nextAppt;PC[patientId].Next_Appt_Clinic=visitData.Next_Appt_Clinic||'';}
             }
             writeAuditEntry(patientId, {action:'visit_edit', changes:[], note:'Visit '+editingVisitId+' edited (date '+visitDate+')'});
             showPopup("success","Visit Updated!","Changes saved successfully.");
@@ -8994,8 +9000,8 @@ function saveVisit(){
             if(typeof persistFixedHeightForPatient==='function')persistFixedHeightForPatient(patientId, visitData.V_Height);
             if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(patientId,visitData,true);
             if(nextAppt){
-                db.collection("patients").doc(patientId).update({Next_Appt:nextAppt,lastEditAt:new Date().toISOString(),lastEditBy:_currentAuditUser(),lastEditDoctor:_currentDoctorSelection()});
-                if(PC[patientId])PC[patientId].Next_Appt=nextAppt;
+                db.collection("patients").doc(patientId).update({Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||'',lastEditAt:new Date().toISOString(),lastEditBy:_currentAuditUser(),lastEditDoctor:_currentDoctorSelection()});
+                if(PC[patientId]){PC[patientId].Next_Appt=nextAppt;PC[patientId].Next_Appt_Clinic=visitData.Next_Appt_Clinic||'';}
             }
             writeAuditEntry(patientId, {action:'visit_add', changes:[], note:'Visit added on '+visitDate+' ('+visitData.visitType+')'});
             showPopup("success","Visit Added!","Follow-up visit saved successfully.");
@@ -9024,6 +9030,7 @@ function editVisit(visitId){
     // Restore Next Appointment Notes (saved on the visit record)
     var _napt=document.getElementById("Next_Appt_Notes");
     if(_napt) _napt.value = v.Next_Appt_Notes || '';
+    var _nacl=document.getElementById("Next_Appt_Clinic"); if(_nacl) _nacl.value = v.Next_Appt_Clinic || ''; if(window.cfApptClinicHint) cfApptClinicHint();
     // For each visit med, restore _Status and expand sub-fields if dose/custom/freq exists
     if(typeof VISIT_MED_LIST !== 'undefined'){
         VISIT_MED_LIST.forEach(function(m){
@@ -9736,6 +9743,7 @@ function clearVisitForm(){
     document.querySelectorAll('[id^="V_"]').forEach(function(el){if(el.tagName==='SELECT'){el.selectedIndex=0;}else if(el.type==='checkbox'){el.checked=false;}else{el.value="";}});
     document.getElementById("Visit_Date").value="";document.getElementById("Next_Appt").value="";document.getElementById("Visit_Type").value="Routine";
     var _napt=document.getElementById("Next_Appt_Notes");if(_napt)_napt.value="";
+    var _nacl=document.getElementById("Next_Appt_Clinic");if(_nacl)_nacl.value="";if(window.cfApptClinicHint)cfApptClinicHint();
     // Clear only the ECG gallery draft; saved files remain attached to history.
     if(typeof resetEcgGalleryForm==='function')resetEcgGalleryForm('V_ECG_Images','vEcgImagePreview','vEcgImageMeta');
     // Reset visit med _Status selectors to "No" and collapse their sub-fields
@@ -18733,6 +18741,18 @@ var CFUI = (function () {
       });
     } catch (e) {}
   }
+  // Update 38: clinic session beside the next appointment; the Tuesday afternoon clinic expects a Tuesday
+  window.cfApptClinicHint = function () {
+    var c = document.getElementById('Next_Appt_Clinic'), d = document.getElementById('Next_Appt'), h = document.getElementById('Next_Appt_Clinic_Hint');
+    if (!c || !d || !h) return;
+    if (!d.cfClinicBound) { d.addEventListener('change', window.cfApptClinicHint); d.cfClinicBound = true; }
+    var need = c.value === 'Tuesday afternoon clinic', v = d.value, isTue = v && new Date(v + 'T12:00:00').getDay() === 2;
+    if (!need || isTue) { h.style.display = 'none'; h.innerHTML = ''; return; }
+    var t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + ((9 - t.getDay()) % 7 || 7));
+    var iso = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+    h.innerHTML = (v ? 'This date is not a Tuesday. ' : '') + '<a href="#" onclick="var d=document.getElementById(\'Next_Appt\');d.value=\'' + iso + '\';d.dispatchEvent(new Event(\'change\',{bubbles:true}));return false;">Set next Tuesday (' + iso + ')</a>';
+    h.style.display = '';
+  };
   function renderCalendarDayList(dateStr) {
     if (!dateStr) return '<div class="appt-cal-day-list-empty">Select a day to see appointments.</div>';
     var appts = (_mainAlertsData.apptByDay[dateStr] || []).slice();
@@ -18748,7 +18768,7 @@ var CFUI = (function () {
       var tag = a.kind === 'seen' ? '<span class="cf-cal-tag seen">Seen · ' + esc(a.type || 'Visit') + '</span>' : a.kind === 'missed' ? '<span class="cf-cal-tag missed">Missed</span>' : '<span class="cf-cal-tag booked">Booked</span>';
       html += '<div class="alert alert-light border py-1 px-2 mb-1 d-flex justify-content-between align-items-center" style="font-size:0.82rem;">' +
         '<span>' + tag + ' <b>' + esc(a.name || 'Unknown') + '</b> <small class="text-muted">(File: ' + esc(a.file || '-') + ')</small>' +
-        (a.doctor ? ' <small class="text-muted ms-1"><i class="fa fa-user-md"></i> ' + esc(a.doctor) + '</small>' : '') + '</span>' +
+        (a.doctor ? ' <small class="text-muted ms-1"><i class="fa fa-user-md"></i> ' + esc(a.doctor) + '</small>' : '') + (a.clinic ? ' <span class="badge bg-secondary ms-1">' + esc(a.clinic) + '</span>' : '') + '</span>' +
         (a.id ? '<span class="d-flex gap-1">' + (!(dateStr > today) && window.CFAI ? '<button class="btn btn-sm cf-ai-btn py-0 px-2 m-0" style="font-size:0.72rem;" title="Photograph this patient\'s lab slip" onclick="CFAI.labSlip(\'' + a.id + '\')"><i class="fa fa-flask"></i> Lab slip</button>' : '') +
           '<button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.72rem;" onclick="openPatientFromClinic(\'' + a.id + '\')"><i class="fa fa-edit"></i> Open</button></span>' : '') + '</div>';
     });
@@ -19797,6 +19817,20 @@ CFUI.install();
       var p = pctOf(it[1], it[2]), cls = p >= 70 ? 'gdmt-pill-high' : (p >= 40 ? 'gdmt-pill-mid' : 'gdmt-pill-low');
       html += "<div class='gdmt-row'><span class='gdmt-name'>" + CF.esc(it[0]) + "</span><div style='flex:1;margin:0 12px;'><div style='background:#f0f0f0;border-radius:4px;height:10px;overflow:hidden;'><div style='width:" + p + "%;height:100%;background:linear-gradient(90deg,#8b0000,#c0392b);border-radius:4px;transition:width 0.8s;'></div></div></div><span class='gdmt-pill " + cls + "' title='" + it[1] + ' of ' + it[2] + "'>" + p + "% <small>(" + it[1] + ")</small></span></div>";
     });
+    // Update 38: why "all four" is lower than each pillar: a patient counts only if on every pillar
+    if (ref.length) {
+      var allOn = ref.filter(function (p) { return (p._cfPillars || []).every(function (x) { return x.on; }); }).length;
+      var miss1 = {}, m1 = 0, m2 = 0;
+      ref.forEach(function (p) {
+        var off = (p._cfPillars || []).filter(function (x) { return !x.on; });
+        if (off.length === 1) { m1++; miss1[off[0].label] = (miss1[off[0].label] || 0) + 1; } else if (off.length >= 2) m2++;
+      });
+      var top = Object.keys(miss1).sort(function (a, b) { return miss1[b] - miss1[a]; }).map(function (k) { return k + ' ' + miss1[k]; }).join(', ');
+      var atT = ref.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length;
+      html += '<div class="small text-muted mt-2" style="line-height:1.45">Each pillar is counted on its own, so each can be high while <b>all four together</b> is lower: a patient missing any one pillar drops out. ' +
+        'Of ' + ref.length + ' patients with LVEF &lt;50%: <b>' + allOn + ' on all four</b>, ' + m1 + ' missing one pillar' + (top ? ' (' + top + ')' : '') + ', ' + m2 + ' missing two or more. ' +
+        '"At target dose" is lower again (' + atT + '), because RAS, MRA and SGLT2i must also be at their target doses.</div>';
+    }
     var bars = document.getElementById('gdmtBars'); if (bars) bars.innerHTML = html;
     // Quadruple therapy: living patients with LVEF <50%, by number of pillars on
     var q = [0, 0, 0, 0];
