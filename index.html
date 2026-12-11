@@ -8616,7 +8616,14 @@ function savePatient(){
     var visitDateValue = (vd && vd.value) || '';
     if (typeof editingVisitId !== 'undefined' && editingVisitId && visitDateValue) {
         // Updating an existing visit
-        try { pendingVisitPromise = _commitVisitInline(); } catch(e){ console.warn('Inline visit commit failed', e); }
+        var nextAppt = (document.getElementById('Next_Appt')||{}).value || '';
+        return Promise.resolve().then(function(){
+            return _commitVisitInline(nextAppt);
+        }).then(function(){
+            return _savePatientCore(Boolean(nextAppt));
+        }).catch(function(e){
+            showPopup("error","Visit not saved",e.message);
+        });
     } else if (visitDateValue && (typeof editingDocId !== 'undefined' && editingDocId)) {
         // Adding a NEW visit silently as part of patient save
         try { pendingVisitPromise = _commitNewVisitInline(); } catch(e){ console.warn('Inline visit add failed', e); }
@@ -8633,7 +8640,7 @@ function savePatient(){
     _savePatientCore();
 }
 
-function _savePatientCore(){
+function _savePatientCore(visitAppointmentSaved){
     if(typeof updateAgeFromCivilID==='function')updateAgeFromCivilID();
     var civilID=document.getElementById("Civil_ID").value,fileNo=document.getElementById("File_No").value;
     var mobile=(document.getElementById("Mobile").value||'').trim();
@@ -8648,17 +8655,20 @@ function _savePatientCore(){
     document.querySelectorAll('#hfForm input, #hfForm select, #hfForm textarea').forEach(function(el){
         if(el.id&&el.type!=='file'&&!el.id.startsWith('V_')&&el.id!=='Next_Appt'&&el.id!=='Next_Appt_Notes'&&el.id!=='Next_Appt_Clinic'&&el.id!=='Visit_Date'&&el.id!=='Visit_Type'&&!el.id.endsWith('_Visible'))data[el.id]=el.value;
     });
-    if(data.Discharge_OPD_Appt)data.Next_Appt=data.Discharge_OPD_Appt;
-    // A discharge appointment recorded in a repeat admission also feeds the
-    // central clinic calendar. Prefer the most recent admission entry.
-    try{
-        var _savedAdmissions=JSON.parse(data.Extra_Admissions||'[]');
-        if(Array.isArray(_savedAdmissions)){
-            for(var _sai=_savedAdmissions.length-1;_sai>=0;_sai--){
-                if(_savedAdmissions[_sai].Discharge_OPD_Appt){data.Next_Appt=_savedAdmissions[_sai].Discharge_OPD_Appt;break;}
+    // Do not replace a visit appointment just saved with an older discharge date.
+    if(!visitAppointmentSaved){
+        if(data.Discharge_OPD_Appt)data.Next_Appt=data.Discharge_OPD_Appt;
+        // A discharge appointment recorded in a repeat admission also feeds the
+        // central clinic calendar. Prefer the most recent admission entry.
+        try{
+            var _savedAdmissions=JSON.parse(data.Extra_Admissions||'[]');
+            if(Array.isArray(_savedAdmissions)){
+                for(var _sai=_savedAdmissions.length-1;_sai>=0;_sai--){
+                    if(_savedAdmissions[_sai].Discharge_OPD_Appt){data.Next_Appt=_savedAdmissions[_sai].Discharge_OPD_Appt;break;}
+                }
             }
-        }
-    }catch(_sae){}
+        }catch(_sae){}
+    }
     Object.keys(MED_FORMULARY).forEach(function(medId){
         data[medId+'_Dose']=document.getElementById(medId+'_Dose')&&document.getElementById(medId+'_Dose').value||'';
         data[medId+'_Date']=document.getElementById(medId+'_Date')&&document.getElementById(medId+'_Date').value||'';
@@ -8674,8 +8684,9 @@ function _savePatientCore(){
     btn.disabled=true;btn.innerHTML='<i class="fa fa-spinner fa-spin me-1"></i> Saving...';
     if(editingDocId){
         var oldData = PC[editingDocId] || {};
-        updatePatientWithAudit(editingDocId, data, oldData, {action:'update'}).then(function(){
+        return updatePatientWithAudit(editingDocId, data, oldData, {action:'update'}).then(function(){
             showSaveSuccess(editingDocId, data, 'update');
+            if(visitAppointmentSaved && typeof loadMainAlerts==='function')loadMainAlerts();
         }).catch(function(e){showPopup("error","Error",e.message);btn.disabled=false;btn.innerHTML='<i class="fa fa-save me-1"></i> SAVE PATIENT';});
     }else{
         db.collection("patients").where("Civil_ID","==",civilID).get().then(function(snap){
@@ -8883,7 +8894,29 @@ function _hideSaveSuccessPanel(){
 // ----- INLINE VISIT COMMIT (used when "Save Patient" is pressed while editing a visit) -----
 // This persists the in-progress visit edits silently so they don't get lost,
 // then defers UI refresh of the visits list until after savePatient completes.
-function _commitVisitInline(){
+// Both existing-visit save paths must update the visit and the calendar source together.
+function _updateExistingVisitAndAppointment(patientId, visitId, visitData, nextAppt){
+    var patientRef = db.collection("patients").doc(patientId);
+    var visitRef = patientRef.collection("visits").doc(visitId);
+    // A blank date is not a cancellation; keep any current appointment intact.
+    if(!nextAppt)return visitRef.update(visitData);
+    visitData.V_Next_Appt_Set = nextAppt;
+    var appointment = {
+        Next_Appt:nextAppt,
+        Next_Appt_Clinic:visitData.Next_Appt_Clinic||'',
+        lastEditAt:visitData.lastEditAt,
+        lastEditBy:visitData.lastEditBy,
+        lastEditDoctor:visitData.lastEditDoctor
+    };
+    var batch = db.batch();
+    batch.update(visitRef,visitData);
+    batch.update(patientRef,appointment);
+    return batch.commit().then(function(){
+        if(typeof PC==='object' && PC[patientId])Object.assign(PC[patientId],appointment);
+    });
+}
+
+function _commitVisitInline(nextAppt){
     if(!editingVisitId) return null;
     var pid = currentPatientId || editingDocId;
     if(!pid) return null;
@@ -8905,12 +8938,11 @@ function _commitVisitInline(){
     visitData.lastEditBy = _currentAuditUser();
     visitData.lastEditDoctor = _currentDoctorSelection();
     var visitId = editingVisitId;
-    return db.collection("patients").doc(pid).collection("visits").doc(visitId).update(visitData)
+    return _updateExistingVisitAndAppointment(pid,visitId,visitData,nextAppt)
         .then(function(){
             if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(pid);
             return writeAuditEntry(pid, {action:'visit_edit', changes:[], note:'Visit '+visitId+' edited (via Save Patient, '+vDate+')'});
-        })
-        .catch(function(e){ console.warn('Inline visit save failed:', e.message); });
+        });
     // We do NOT clear the visit form here — the patient save itself triggers resetForm() on success.
 }
 
@@ -8975,14 +9007,10 @@ function saveVisit(){
         visitData.lastEditAt = new Date().toISOString();
         visitData.lastEditBy = _currentAuditUser();
         visitData.lastEditDoctor = _currentDoctorSelection();
-        db.collection("patients").doc(patientId).collection("visits").doc(editingVisitId).update(visitData).then(function(){
+        _updateExistingVisitAndAppointment(patientId,editingVisitId,visitData,nextAppt).then(function(){
             if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(patientId);
             if(typeof persistFixedHeightForPatient==='function')persistFixedHeightForPatient(patientId, visitData.V_Height);
             if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(patientId,visitData,true);
-            if(nextAppt){
-                db.collection("patients").doc(patientId).update({Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||'',lastEditAt:new Date().toISOString(),lastEditBy:_currentAuditUser(),lastEditDoctor:_currentDoctorSelection()});
-                if(PC[patientId]){PC[patientId].Next_Appt=nextAppt;PC[patientId].Next_Appt_Clinic=visitData.Next_Appt_Clinic||'';}
-            }
             writeAuditEntry(patientId, {action:'visit_edit', changes:[], note:'Visit '+editingVisitId+' edited (date '+visitDate+')'});
             showPopup("success","Visit Updated!","Changes saved successfully.");
             editingVisitId = null;
