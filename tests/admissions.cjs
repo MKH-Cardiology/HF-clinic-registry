@@ -1,0 +1,88 @@
+/* Run with Playwright installed and CHROMIUM set to the Chromium executable. No production network is used. */
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ await p.route('**/*',r=>{
+   if(r.request().url()==='http://registry.test/')return r.fulfill({contentType:'text/html',body:html});
+   return r.abort();
+ });
+ await p.addInitScript(()=>{
+    const db={settings(){}, enablePersistence:()=>Promise.resolve()};
+    window.firebase={initializeApp(){},firestore:()=>db,storage:()=>null,auth:()=>({onAuthStateChanged(){}})};
+ });
+ await p.goto('http://registry.test/',{waitUntil:'load'});
+ const result=await p.evaluate(()=>{
+    buildMedSection7();
+    buildComplications();
+    const el=id=>document.getElementById(id);
+    const change=(id,value)=>{el(id).value=value;el(id).dispatchEvent(new Event('change',{bubbles:true}));};
+    const input=(id,value)=>{el(id).value=value;el(id).dispatchEvent(new Event('input',{bubbles:true}));};
+    change('A_Amiodarone_IV_Status','Yes');
+    input('A_Amiodarone_IV_Custom','test rate');
+    const index=_harvestAdmissionOne();
+    const add=document.querySelector('[onclick="addExtraAdmission()"]');
+    add.click();add.click();
+    const card=i=>document.querySelector('[data-extra-idx="'+i+'"]');
+    const buttons=root=>[...root.querySelectorAll('button[data-comp]')].map(x=>x.dataset.comp);
+    const options=id=>[...el(id).options].map(x=>x.value);
+    const indexComp=buttons(el('complicationsWrap')), repeatComp=buttons(card(0));
+    card(0).querySelector('[data-comp="VT/VF"]').click();
+    change('ea_0_Proc_Device_Done','Yes');
+    const deviceChoices=[options('Proc_Device_Type'),options('ea_0_Proc_Device_Type')];
+    change('ea_0_Proc_Device_Type','CRT-D');
+    change('ea_0_Proc_Device_Date','2026-11-20');
+    change('ea_0_Proc_Ablation_Done','Yes');
+    input('ea_0_Proc_Ablation_Type','test ablation');
+    change('ea_0_Echo_Done','Yes');
+    input('ea_0_Echo_EF','44');
+    change('ea_0_NDC_Caregiver','N/A');
+    change('ea_0_Inotropes_Used','Yes');
+    card(0).querySelector('button[onclick*="Inotropes_Selected"][onclick*="Dobutamine"]').click();
+    input('ea_0_Inotrope_Dobutamine_MaxDose','test dose');
+    const med=()=>[...card(0).querySelectorAll('label')].find(l=>l.textContent==='Amiodarone (IV infusion)').parentElement;
+    med().querySelector('select').value='Yes';med().querySelector('select').dispatchEvent(new Event('change',{bubbles:true}));
+    const custom=med().querySelector('input');
+    custom.value='repeat rate';custom.dispatchEvent(new Event('input',{bubbles:true}));
+    const saved=el('Extra_Admissions').value;
+    restoreExtraAdmissions(saved);
+    const stored=_readExtraAdmissions();
+    const restored=[el('ea_0_Proc_Device_Type').value,el('ea_0_Echo_EF').value,el('ea_0_NDC_Caregiver').value,med().querySelector('input').value,card(0).querySelector('[data-comp="VT/VF"]').getAttribute('aria-pressed')];
+    const legacy={Complications:'Arrhythmia, Cardiac Arrest',InHospital_Procedures:'Devices, Pleural tapping',Device_Type:'ICD',Echo_EF:'37'};
+    restoreExtraAdmissions(JSON.stringify([legacy]));
+    const migrated=_readExtraAdmissions()[0];
+    const legacyLabels=buttons(card(0));
+    return {index,indexComp,repeatComp,deviceChoices,stored,restored,migrated,legacyLabels,clinicOption:!!el('V_Amiodarone_IV_Status'),inOpdList:VISIT_MED_LIST.some(x=>x.id.includes('Amiodarone_IV')),errors:[]};
+ });
+ assert.deepEqual(result.indexComp,result.repeatComp);
+ assert.equal(result.indexComp.length,24);
+ assert.deepEqual(result.deviceChoices[0],result.deviceChoices[1]);
+ assert.equal(result.index.A_Amiodarone_IV_Custom,'test rate');
+ assert.equal(result.index.A_Amiodarone_IV_Status,'Yes');
+ const [admission,untouched]=result.stored;
+ assert.equal(admission.Complications,'VT/VF');
+ assert.equal(admission.Proc_Device_Type,'CRT-D');
+ assert.equal(admission.Proc_Device_Date,'2026-11-20');
+ assert.equal(admission.Proc_Ablation_Type,'test ablation');
+ assert.equal(admission.InHospital_Procedures,'Devices, Ablations');
+ assert.equal(admission.Inotrope_Dobutamine_MaxDose,'test dose');
+ assert.equal(untouched.Complications,undefined);
+ assert.equal(untouched.Proc_Device_Type,undefined);
+ assert.equal(untouched.A_Amiodarone_IV_Status,undefined);
+ assert.deepEqual(result.restored,['CRT-D','44','N/A','repeat rate','true']);
+ assert.equal(result.migrated.Proc_Device_Done,'Yes');
+ assert.equal(result.migrated.Proc_Pleural_Tapping_Done,'Yes');
+ assert.equal(result.migrated.Device_Type,'ICD');
+ assert.equal(result.migrated.Echo_Done,'Yes');
+ assert(result.legacyLabels.includes('Arrhythmia'));
+ assert(!result.inOpdList&&!result.clinicOption);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: mobile viewport; complication/device parity; admission isolation; medication and procedure save/restore; legacy data retained; OPD remains unchanged.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

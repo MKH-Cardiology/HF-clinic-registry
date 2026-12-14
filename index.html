@@ -4274,6 +4274,8 @@ var ADMISSION_MED_GROUPS = VISIT_MED_GROUPS.map(function(group){
         })
     };
 });
+ADMISSION_MED_GROUPS.find(function(g){return g.meds.some(function(m){return m.id==='A_Cordarone';});})
+    .meds.splice(1,0,{id:'A_Amiodarone_IV',label:'Amiodarone (IV infusion)',doses:[],acuteInfusion:true});
 var ADMISSION_MED_LIST=[];
 ADMISSION_MED_GROUPS.forEach(function(g){g.meds.forEach(function(m){ADMISSION_MED_LIST.push(m);});});
 ADMISSION_MED_LIST.forEach(function(m){if(m.id==='A_Furosemide'){["20 mg IV BID", "40 mg IV BID", "40 mg IV TID", "80 mg IV BID", "80 mg IV TID", "120 mg IV BID", "Infusion 5 mg/h", "Infusion 10 mg/h", "Infusion 20 mg/h"].forEach(function(d){if(m.doses.indexOf(d)<0)m.doses.push(d);});}});
@@ -5380,23 +5382,43 @@ var COMPLICATION_GROUPS = [
 function buildComplications(){
     var wrap=document.getElementById('complicationsWrap');
     if(!wrap)return;
-    var html='';
-    COMPLICATION_GROUPS.forEach(function(g){
-        html+='<div class="mb-2">';
-        html+='<div class="text-secondary fw-bold mb-1" style="font-size:0.78rem;"><i class="fa '+g.icon+' me-1"></i>'+g.label+'</div>';
-        html+='<div class="d-flex gap-2 flex-wrap p-2" style="border:1px solid #ced4da;border-radius:6px;background:#fff;">';
-        g.items.forEach(function(it){
-            html+='<button type="button" class="btn btn-sm btn-outline-danger" data-comp="'+it.replace(/"/g,'&quot;')+'" onclick="toggleComplication(this)">'+it+'</button>';
-        });
-        html+='</div></div>';
-    });
-    wrap.innerHTML=html;
+    wrap.innerHTML=_complicationOptionsHtml(null,'');
+}
+
+function _complicationOptionsHtml(idx,value){
+    var picked=String(value||'').split(',').map(function(v){return v.trim();}).filter(Boolean);
+    var groups=COMPLICATION_GROUPS;
+    if(idx!==null){
+        var current=new Set(groups.flatMap(function(g){return g.items;}));
+        var legacy=picked.filter(function(v){return !current.has(v);});
+        if(legacy.length)groups=groups.concat([{label:'Previously recorded',icon:'fa-clock',items:legacy}]);
+    }
+    return groups.map(function(g){
+        return '<div class="mb-2"><div class="text-secondary fw-bold mb-1" style="font-size:0.78rem;"><i class="fa '+g.icon+' me-1"></i>'+g.label+'</div>'+
+            '<div class="d-flex gap-2 flex-wrap p-2" style="border:1px solid #ced4da;border-radius:6px;background:#fff;">'+g.items.map(function(v){
+                var on=picked.indexOf(v)>=0;
+                var handler=idx===null?'toggleComplication(this)':'toggleExtraComplication('+idx+',this)';
+                return '<button type="button" class="btn btn-sm '+(on?'btn-danger':'btn-outline-danger')+'" data-comp="'+_esc(v)+'" aria-pressed="'+on+'" onclick="'+handler+'">'+_esc(v)+'</button>';
+            }).join('')+'</div></div>';
+    }).join('');
+}
+
+function toggleExtraComplication(idx,button){
+    var adm=_readExtraAdmissions()[idx]; if(!adm)return;
+    var selected=String(adm.Complications || '').split(',').map(function(v){return v.trim();}).filter(Boolean);
+    var value=button.dataset.comp, i=selected.indexOf(value), active=i<0;
+    if(active)selected.push(value);else selected.splice(i,1);
+    button.classList.toggle('btn-danger',active);
+    button.classList.toggle('btn-outline-danger',!active);
+    button.setAttribute('aria-pressed',String(active));
+    updateExtraAdmission(idx,'Complications',selected.join(', '));
 }
 
 function toggleComplication(btn){
     var on=btn.classList.contains('btn-danger');
     if(on){btn.classList.remove('btn-danger');btn.classList.add('btn-outline-danger');}
     else  {btn.classList.add('btn-danger');btn.classList.remove('btn-outline-danger');}
+    btn.setAttribute('aria-pressed',String(!on));
     var sel=[];
     document.querySelectorAll('#complicationsWrap button.btn-danger').forEach(function(b){sel.push(b.getAttribute('data-comp'));});
     var hid=document.getElementById('Complications');
@@ -5408,6 +5430,7 @@ function restoreComplications(savedVal){
     var hid=document.getElementById('Complications');if(hid)hid.value=savedVal||'';
     document.querySelectorAll('#complicationsWrap button').forEach(function(b){
         var name=b.getAttribute('data-comp');
+        b.setAttribute('aria-pressed',String(sel.indexOf(name)>=0));
         if(sel.indexOf(name)>=0){b.classList.add('btn-danger');b.classList.remove('btn-outline-danger');}
         else                    {b.classList.remove('btn-danger');b.classList.add('btn-outline-danger');}
     });
@@ -5677,7 +5700,7 @@ function buildMedSection7(){
             html+='<label style="font-size:0.7rem;">Dose (preset)</label><select class="form-select" id="'+m.id+'"><option value="">Select dose...</option>';
             m.doses.forEach(function(d){if(d!=='')html+='<option value="'+d+'">'+d+'</option>';});
             html+='</select>';
-            html+='<label class="mt-1" style="font-size:0.7rem;">Custom Dose <small class="text-muted">(if not in list)</small></label><input type="text" class="form-control form-control-sm" id="'+m.id+'_Custom">';
+            html+='<label class="mt-1" style="font-size:0.7rem;">'+(m.acuteInfusion?'Documented rate / regimen':'Custom Dose <small class="text-muted">(if not in list)</small>')+'</label><input type="text" class="form-control form-control-sm" id="'+m.id+'_Custom">';
             html+='<label class="mt-1" style="font-size:0.7rem;">Frequency <small class="text-muted">(only if custom dose)</small></label><input type="text" class="form-control form-control-sm" id="'+m.id+'_Freq">';
             html+='<label class="mt-1" style="font-size:0.7rem;">Dose change this admission</label><select class="form-select form-select-sm" id="'+m.id+'_Change"><option value="">No dose change</option><optgroup label="Increased to"><option value="Increased to custom dose">Increased to custom dose</option>';
             m.doses.forEach(function(d){if(d!=='')html+='<option value="Increased to '+d+'">Increased to '+d+'</option>';});
@@ -5734,6 +5757,10 @@ function syncAdmissionMedicationsToLegacy(){
     });
 }
 
+function _hasLegacyAmiodaroneInfusion(data){
+    return String(data.Med_Arrhythmia||'').split(',').some(function(v){return v.trim()==='Cordarone (infusion)';});
+}
+
 function restoreAdmissionMedications(data){
     data=data||{};
     ADMISSION_MED_LIST.forEach(function(m){
@@ -5741,6 +5768,13 @@ function restoreAdmissionMedications(data){
         var hasNew=data[m.id+'_Status']!==undefined||data[m.id]||data[m.id+'_Custom']||data[m.id+'_Freq']||data[m.id+'_Change'];
         if(hasNew){
             statusEl.value=data[m.id+'_Status']||((data[m.id]||data[m.id+'_Custom']||data[m.id+'_Freq'])?'Yes':'No');
+        }else if(m.acuteInfusion&&_hasLegacyAmiodaroneInfusion(data)){
+            statusEl.value='Yes';
+            // Group-level dose is safe to reuse only when no other agent shares it.
+            if(String(data.Med_Arrhythmia).trim()==='Cordarone (infusion)'){
+                document.getElementById(m.id+'_Custom').value=data.Med_Arrhythmia_DoseCustom||data.Med_Arrhythmia_Dose||'';
+                document.getElementById(m.id+'_Freq').value=data.Med_Arrhythmia_Freq||'';
+            }
         }else{
             var legacy=ADMISSION_MED_LEGACY_MAP[m.id],legacyVal=String(data[legacy]||'');
             var candidates=Object.keys(ADMISSION_MED_LEGACY_MAP).filter(function(k){return ADMISSION_MED_LEGACY_MAP[k]===legacy;});
@@ -6131,6 +6165,9 @@ function toggleGeneticsType(){
 //   gate = {k:'<controllerKey>', v:'<value>'} or {k, in:['v1','v2']}
 //        -> this field is only shown when the controller field matches.
 //   gateGroup = label shown when a group of gated detail fields is revealed
+function _admissionSelectValues(id){
+    return Array.from(document.getElementById(id).options,function(option){return option.value;});
+}
 var EXTRA_ADM_SCHEMA=[
  {sec:'Admission Details',icon:'fa-hospital',tint:'tint-appt',fields:[
    {k:'date',l:'Admission Date',t:'date',w:'col-6 col-md-3'},
@@ -6163,11 +6200,12 @@ var EXTRA_ADM_SCHEMA=[
  {sec:'Investigations & Procedures',icon:'fa-magnifying-glass-chart',tint:'tint-ecg',fields:[
    // ===== ECG =====
    {k:'_sub_ECG',t:'subhead',l:'ECG',i:'fa-heartbeat'},
-   {k:'ECG_LBBB',l:'LBBB',t:'sel',o:['','No','Yes'],w:'col-6 col-md-3'},
-   {k:'ECG_QRS',l:'QRS Duration (ms)',t:'num',w:'col-6 col-md-3',ph:'e.g. 120'},
-   {k:'ECG_Arrhythmia',l:'Arrhythmia',t:'text',w:'col-6 col-md-3',ph:'Type, if any'},
-   {k:'ECG_Pacing',l:'Pacing Rhythm',t:'sel',o:['','None','AAI','VVI','DDD','BiV','Other'],w:'col-6 col-md-3'},
-   {k:'ECG_Images',l:'ECG Images',t:'ecgimages',w:'col-12'},
+   {"k":"ECG_Done","l":"Performed","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {k:'ECG_LBBB',l:'LBBB',t:'sel',o:['','No','Yes'],w:'col-6 col-md-3',gate:{k:'ECG_Done',v:'Yes'}},
+   {k:'ECG_QRS',l:'QRS Duration (ms)',t:'num',w:'col-6 col-md-3',ph:'e.g. 120',gate:{k:'ECG_Done',v:'Yes'}},
+   {k:'ECG_Arrhythmia',l:'Arrhythmia',t:'text',w:'col-6 col-md-3',ph:'Type, if any',gate:{k:'ECG_Done',v:'Yes'}},
+   {k:'ECG_Pacing',l:'Pacing Rhythm',t:'sel',o:['','None','AAI','VVI','DDD','BiV','Other'],w:'col-6 col-md-3',gate:{k:'ECG_Done',v:'Yes'}},
+   {k:'ECG_Images',l:'ECG Images',t:'ecgimages',w:'col-12',gate:{k:'ECG_Done',v:'Yes'}},
    // ===== HOLTER =====
    {k:'_sub_Holter',t:'subhead',l:'Holter',i:'fa-wave-square'},
    {k:'Holter_Done',l:'Holter Performed',t:'sel',o:['No','Yes'],w:'col-6 col-md-3'},
@@ -6180,21 +6218,23 @@ var EXTRA_ADM_SCHEMA=[
    {k:'Holter_Findings',l:'Findings / Notes',t:'area',w:'col-12',gate:{k:'Holter_Done',v:'Yes'}},
    // ===== ECHO =====
    {k:'_sub_Echo',t:'subhead',l:'Echo',i:'fa-heart'},
-   {k:'ECHO',l:'ECHO Details',t:'text',w:'col-12 col-md-6'},
-   {k:'Echo_EDVI',l:'EDVI/EDD',t:'text',w:'col-6 col-md-2',ph:'EDVI/EDD'},
-   {k:'Echo_ESVI',l:'ESVI/ESD',t:'text',w:'col-6 col-md-2',ph:'ESVI/ESD'},
-   {k:'Echo_EF',l:'EF %',t:'text',w:'col-6 col-md-2'},
+   {"k":"Echo_Done","l":"Performed","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {k:'ECHO',l:'ECHO Details',t:'text',w:'col-12 col-md-6',gate:{k:'Echo_Done',v:'Yes'}},
+   {k:'Echo_EDVI',l:'EDVI/EDD',t:'text',w:'col-6 col-md-2',ph:'EDVI/EDD',gate:{k:'Echo_Done',v:'Yes'}},
+   {k:'Echo_ESVI',l:'ESVI/ESD',t:'text',w:'col-6 col-md-2',ph:'ESVI/ESD',gate:{k:'Echo_Done',v:'Yes'}},
+   {k:'Echo_EF',l:'EF %',t:'text',w:'col-6 col-md-2',gate:{k:'Echo_Done',v:'Yes'}},
    // ===== CMR =====
    {k:'_sub_CMR',t:'subhead',l:'CMR',i:'fa-magnet'},
-   {k:'CMR_CT',l:'CMR Details',t:'text',w:'col-12 col-md-6'},
-   {k:'CMR_LVEDVI',l:'LVEDVI/EDD',t:'text',w:'col-6 col-md-3',ph:'LVEDVI/EDD'},
-   {k:'CMR_LVESVI',l:'LVESVI/ESD',t:'text',w:'col-6 col-md-3',ph:'LVESVI/ESD'},
-   {k:'CMR_LVEF',l:'LVEF %',t:'text',w:'col-6 col-md-2'},
-   {k:'CMR_RVEDI',l:'RVEDI',t:'text',w:'col-6 col-md-2'},
-   {k:'CMR_RVEF',l:'RVEF %',t:'text',w:'col-6 col-md-2'},
-   {k:'CMR_LGE',l:'LGE',t:'sel',o:['','No','Yes'],w:'col-6 col-md-3'},
-   {k:'CMR_LGE_Pct',l:'LGE %',t:'text',w:'col-6 col-md-3',gate:{k:'CMR_LGE',v:'Yes'}},
-   {k:'CMR_Others',l:'CMR Others',t:'text',w:'col-12 col-md-6'},
+   {"k":"CMR_Done","l":"Performed","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {k:'CMR_CT',l:'CMR Details',t:'text',w:'col-12 col-md-6',gate:{k:'CMR_Done',v:'Yes'}},
+   {k:'CMR_LVEDVI',l:'LVEDVI/EDD',t:'text',w:'col-6 col-md-3',ph:'LVEDVI/EDD',gate:{k:'CMR_Done',v:'Yes'}},
+   {k:'CMR_LVESVI',l:'LVESVI/ESD',t:'text',w:'col-6 col-md-3',ph:'LVESVI/ESD',gate:{k:'CMR_Done',v:'Yes'}},
+   {k:'CMR_LVEF',l:'LVEF %',t:'text',w:'col-6 col-md-2',gate:{k:'CMR_Done',v:'Yes'}},
+   {k:'CMR_RVEDI',l:'RVEDI',t:'text',w:'col-6 col-md-2',gate:{k:'CMR_Done',v:'Yes'}},
+   {k:'CMR_RVEF',l:'RVEF %',t:'text',w:'col-6 col-md-2',gate:{k:'CMR_Done',v:'Yes'}},
+   {k:'CMR_LGE',l:'LGE',t:'sel',o:['','No','Yes'],w:'col-6 col-md-3',gate:{k:'CMR_Done',v:'Yes'}},
+   {k:'CMR_LGE_Pct',l:'LGE %',t:'text',w:'col-6 col-md-3',gate:{k:'CMR_LGE',v:'Yes'},parent:'CMR_Done'},
+   {k:'CMR_Others',l:'CMR Others',t:'text',w:'col-12 col-md-6',gate:{k:'CMR_Done',v:'Yes'}},
    // ===== CT ANGIOGRAPHY =====
    {k:'_sub_CT',t:'subhead',l:'CT Angiography',i:'fa-x-ray'},
    {k:'CT_Done',l:'CT Angio Performed',t:'sel',o:['No','Yes'],w:'col-6 col-md-3'},
@@ -6208,22 +6248,24 @@ var EXTRA_ADM_SCHEMA=[
    {k:'CAG_Access',l:'CAG Access',t:'sel',o:['','Radial','Femoral','Other'],w:'col-6 col-md-3',gate:{k:'CAG_Done',v:'Yes'}},
    {k:'CAG_Findings',l:'CAG Findings (vessels, % stenosis)',t:'text',w:'col-12 col-md-9',ph:'e.g. LM 30%, LAD 80% prox, RCA 90% mid',gate:{k:'CAG_Done',v:'Yes'}},
    {k:'CAG_Notes',l:'CAG Notes',t:'text',w:'col-12',gate:{k:'CAG_Done',v:'Yes'}},
+   {"k":"CAG_PCI_Done","l":"PCI Done","t":"sel","w":"col-12 col-md-4","o":["No","Yes"],"gate":{"k":"CAG_Done","v":"Yes"}},
+   {"k":"CAG_PCI_Date","l":"PCI Date","t":"date","w":"col-12 col-md-4","gate":{"k":"CAG_PCI_Done","v":"Yes"}},
+   {"k":"CAG_Stents_Number","l":"Number of Stents","t":"num","w":"col-12 col-md-4","gate":{"k":"CAG_PCI_Done","v":"Yes"}},
+   {"k":"CAG_PCI_Details","l":"PCI Details","t":"text","w":"col-12 col-md-4","gate":{"k":"CAG_PCI_Done","v":"Yes"}},
    // ===== 6 MINUTE WALK TEST =====
    {k:'_sub_Walk',t:'subhead',l:'6 Minute Walk Test',i:'fa-walking'},
    {k:'Walk_Completed',l:'Completed',t:'sel',o:['N','Y'],w:'col-6 col-md-3'},
    {k:'Walk_Meters',l:'Meters Walked',t:'num',w:'col-6 col-md-3',gate:{k:'Walk_Completed',v:'Y'}},
+   {"k":"Walk_Date","l":"Date of test","t":"date","w":"col-12 col-md-4","gate":{"k":"Walk_Completed","v":"Y"}},
    // ===== CPET =====
    {k:'_sub_CPET',t:'subhead',l:'CPET',i:'fa-lungs'},
-   {k:'CPET_PeakVO2',l:'Peak VO₂',t:'text',w:'col-6 col-md-3',ph:'ml/kg/min'},
-   {k:'CPET_VEVCO2',l:'VE/VCO₂ Slope',t:'text',w:'col-6 col-md-3'},
-   {k:'CPET_RER',l:'RER (validity)',t:'text',w:'col-6 col-md-3'},
-   {k:'CPET_AT',l:'Anaerobic Threshold',t:'text',w:'col-6 col-md-3'},
-   {k:'CPET_VO2HR',l:'VO₂/HR',t:'text',w:'col-6 col-md-3'},
-   {k:'CPET_PetCO2',l:'PetCO₂',t:'text',w:'col-6 col-md-3'},
-   // ===== DEVICE =====
-   {k:'_sub_Device',t:'subhead',l:'Device',i:'fa-microchip'},
-   {k:'Device_Type',l:'Device Implanted',t:'sel',o:['','None','ICD','CRT-P','CRT-D','Pacemaker AAI','Pacemaker VVI','Pacemaker DDD','Dual-chamber Pacemaker','Single-chamber Pacemaker','Leadless Pacemaker','His-bundle Pacemaker','Left Bundle Branch Area Pacing','S-ICD','Implantable Loop Recorder','LVAD','Other'],w:'col-6 col-md-3'},
-   {k:'Device_Date',l:'Device Date',t:'date',w:'col-6 col-md-3',gate:{k:'Device_Type',in:['ICD','CRT-P','CRT-D','Pacemaker AAI','Pacemaker VVI','Pacemaker DDD','Dual-chamber Pacemaker','Single-chamber Pacemaker','Leadless Pacemaker','His-bundle Pacemaker','Left Bundle Branch Area Pacing','S-ICD','Implantable Loop Recorder','LVAD','Other']}},
+   {"k":"CPET_Done","l":"Performed","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {k:'CPET_PeakVO2',l:'Peak VO₂',t:'text',w:'col-6 col-md-3',ph:'ml/kg/min',gate:{k:'CPET_Done',v:'Yes'}},
+   {k:'CPET_VEVCO2',l:'VE/VCO₂ Slope',t:'text',w:'col-6 col-md-3',gate:{k:'CPET_Done',v:'Yes'}},
+   {k:'CPET_RER',l:'RER (validity)',t:'text',w:'col-6 col-md-3',gate:{k:'CPET_Done',v:'Yes'}},
+   {k:'CPET_AT',l:'Anaerobic Threshold',t:'text',w:'col-6 col-md-3',gate:{k:'CPET_Done',v:'Yes'}},
+   {k:'CPET_VO2HR',l:'VO₂/HR',t:'text',w:'col-6 col-md-3',gate:{k:'CPET_Done',v:'Yes'}},
+   {k:'CPET_PetCO2',l:'PetCO₂',t:'text',w:'col-6 col-md-3',gate:{k:'CPET_Done',v:'Yes'}},
    // ===== RIGHT SIDE CATH =====
    {k:'_sub_RHC',t:'subhead',l:'Right Side Cath',i:'fa-syringe'},
    {k:'RHC_Done',l:'Performed',t:'sel',o:['No','Yes'],w:'col-6 col-md-3'},
@@ -6238,9 +6280,24 @@ var EXTRA_ADM_SCHEMA=[
    {k:'RHC_MVO2',l:'MVO₂ Sat (%)',t:'text',w:'col-6 col-md-3',gate:{k:'RHC_Done',v:'Yes'}},
    // ===== IN-HOSPITAL PROCEDURES =====
    {k:'_sub_Proc',t:'subhead',l:'In-Hospital Procedures',i:'fa-hand-holding-medical'},
-   {k:'InHospital_Procedures',l:'Procedure(s) Performed',t:'btnmulti',o:['CAG/PCI','Devices','Ablations','Pericardiocentesis','Pleural tapping','Ascites tapping','Others'],w:'col-12'},
-   {k:'InHospital_Procedures_Other',l:'Other Procedure (specify)',t:'text',w:'col-12 col-md-6',gate:{k:'InHospital_Procedures',contains:'Others'}},
+   {"k":"Proc_Device_Done","l":"Device Implanted During Admission","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {"k":"Proc_Device_Type","l":"Device Type","t":"sel","w":"col-12 col-md-4","o":_admissionSelectValues("Proc_Device_Type"),"gate":{"k":"Proc_Device_Done","v":"Yes"}},
+   {"k":"Proc_Device_Date","l":"Device Date","t":"date","w":"col-12 col-md-4","gate":{"k":"Proc_Device_Done","v":"Yes"}},
+   {"k":"Proc_Ablation_Done","l":"Ablation Performed","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {"k":"Proc_Ablation_Type","l":"Type of Ablation","t":"text","w":"col-12 col-md-4","gate":{"k":"Proc_Ablation_Done","v":"Yes"}},
+   {"k":"Proc_Pericardiocentesis_Done","l":"Pericardiocentesis","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {"k":"Proc_Pericardiocentesis_Volume","l":"Volume Removed (mL)","t":"num","w":"col-12 col-md-4","gate":{"k":"Proc_Pericardiocentesis_Done","v":"Yes"}},
+   {"k":"Proc_Pleural_Tapping_Done","l":"Pleural Tapping","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {"k":"Proc_Pleural_Tapping_Volume","l":"Volume Removed (mL)","t":"num","w":"col-12 col-md-4","gate":{"k":"Proc_Pleural_Tapping_Done","v":"Yes"}},
+   {"k":"Proc_Ascites_Tapping_Done","l":"Ascites Tapping","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {"k":"Proc_Ascites_Tapping_Volume","l":"Volume Removed (mL)","t":"num","w":"col-12 col-md-4","gate":{"k":"Proc_Ascites_Tapping_Done","v":"Yes"}},
+   {"k":"Proc_Other_Done","l":"Other Procedure","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {"k":"InHospital_Procedures_Other","l":"Specify Other Procedure(s)","t":"text","w":"col-12 col-md-4","gate":{"k":"Proc_Other_Done","v":"Yes"}},
    {k:'InHospital_Procedures_Notes',l:'Procedure Notes',t:'area',w:'col-12',ph:'Notes on procedures performed (dates, details, vessels, devices implanted, etc.)'},
+   {k:'_sub_Device',t:'subhead',l:'History of Device Fixation',i:'fa-microchip'},
+   {"k":"Device_Done","l":"History of Device Fixation","t":"sel","w":"col-12 col-md-4","o":["No","Yes"]},
+   {"k":"Device_Type","l":"Device Implanted","t":"sel","w":"col-12 col-md-4","o":_admissionSelectValues("Device_Type"),"gate":{"k":"Device_Done","v":"Yes"}},
+   {"k":"Device_Date","l":"Device Date","t":"date","w":"col-12 col-md-4","gate":{"k":"Device_Done","v":"Yes"}},
    // ===== OTHER INVESTIGATIONS =====
    {k:'_sub_Other',t:'subhead',l:'Other Investigations',i:'fa-circle-info'},
    {k:'Investigations_Other',l:'Other Investigations / Notes',t:'area',w:'col-12',ph:'Any other investigations performed (Holter, EP study, biopsy, etc.)'}
@@ -6337,16 +6394,24 @@ var EXTRA_ADM_SCHEMA=[
    {k:'Cardioversion_Notes',l:'Cardioversion Notes',t:'text',w:'col-12 col-md-6',ph:'Drug, energy, attempts, outcome...',gate:{k:'Cardioversion',v:'Yes'}},
    {k:'Inotropes_Used',l:'Inotropes Used?',t:'sel',o:['No','Yes'],w:'col-6 col-md-3'},
    {k:'Inotropes_Selected',l:'Inotrope(s)',t:'btnmulti',o:['Dobutamine','Dopamine','Milrinone','Simdax','Levophed','Adrenaline','Vasopressin'],w:'col-12',gate:{k:'Inotropes_Used',v:'Yes'}},
+   {k:'Inotrope_Dobutamine_MaxDose',l:'Dobutamine max dose',t:'text',w:'col-6 col-md-4',parent:'Inotropes_Used',gate:{k:'Inotropes_Selected',contains:'Dobutamine'}},
+   {k:'Inotrope_Dopamine_MaxDose',l:'Dopamine max dose',t:'text',w:'col-6 col-md-4',parent:'Inotropes_Used',gate:{k:'Inotropes_Selected',contains:'Dopamine'}},
+   {k:'Inotrope_Milrinone_MaxDose',l:'Milrinone max dose',t:'text',w:'col-6 col-md-4',parent:'Inotropes_Used',gate:{k:'Inotropes_Selected',contains:'Milrinone'}},
+   {k:'Inotrope_Simdax_MaxDose',l:'Simdax max dose',t:'text',w:'col-6 col-md-4',parent:'Inotropes_Used',gate:{k:'Inotropes_Selected',contains:'Simdax'}},
+   {k:'Inotrope_Levophed_MaxDose',l:'Levophed max dose',t:'text',w:'col-6 col-md-4',parent:'Inotropes_Used',gate:{k:'Inotropes_Selected',contains:'Levophed'}},
+   {k:'Inotrope_Adrenaline_MaxDose',l:'Adrenaline max dose',t:'text',w:'col-6 col-md-4',parent:'Inotropes_Used',gate:{k:'Inotropes_Selected',contains:'Adrenaline'}},
+   {k:'Inotrope_Vasopressin_MaxDose',l:'Vasopressin max dose',t:'text',w:'col-6 col-md-4',parent:'Inotropes_Used',gate:{k:'Inotropes_Selected',contains:'Vasopressin'}},
    {k:'Hemo_Support',l:'Haemodynamic Support?',t:'sel',o:['No','Yes'],w:'col-6 col-md-3'},
    {k:'Hemo_Support_Type',l:'MCS Type(s)',t:'btnmulti',o:['IABP','Impella','VA-ECMO'],w:'col-12',gate:{k:'Hemo_Support',v:'Yes'}},
    // Full editor mirrors Admission #1: grouped formulary, preset dose, custom
    // dose, frequency and start date controls, with explicit Stopped status.
    {k:'_fullMedicationEditor',t:'fullmeds',w:'col-12'},
+   {k:'_gdmtRationale',t:'gdmtRationale',w:'col-12'},
    {k:'Med_Others',l:'Other Medications',t:'text',w:'col-12',ph:'Any other medications not listed above (drug, dose, frequency)'},
    {k:'Med_Changes',l:'Medication / GDMT Notes',t:'area',w:'col-12',ph:'Up-titration plans, intolerance reasons, GDMT gap rationale, other notes...'}
  ]},
  {sec:'In-Hospital Complications',icon:'fa-triangle-exclamation',tint:'tint-bnp',fields:[
-   {k:'Complications',l:'Complications',t:'btnmulti',o:['AKI','Arrhythmia','Infection','Cardiogenic Shock','Stroke','Bleeding','Cardiac Arrest','Death','Other'],w:'col-12'},
+   {k:'Complications',l:'Complications',t:'complications',w:'col-12'},
    {k:'Bleeding_Transfusion',l:'Blood Transfusion Given?',t:'sel',o:['No','Yes'],w:'col-6 col-md-4'},
    {k:'Bleeding_Units',l:'Units Transfused',t:'num',w:'col-6 col-md-3',gate:{k:'Bleeding_Transfusion',v:'Yes'}},
    {k:'Bleeding_Source',l:'Source of Bleeding',t:'sel',o:['','No bleeding identified','Gastrointestinal','Access / vascular site','Surgical','Genitourinary','Gynecological','Respiratory','Other'],w:'col-12 col-md-5'},
@@ -6359,8 +6424,10 @@ var EXTRA_ADM_SCHEMA=[
    {k:'Recovered_LV',l:'Recovered LV?',t:'sel',o:['No','Yes','N/A'],w:'col-6 col-md-3'},
    {k:'Recovered_LV_Type',l:'Recovery Type',t:'sel',o:['','Fully recovered','Partially recovered'],w:'col-6 col-md-3',gate:{k:'Recovered_LV',v:'Yes'}},
    {k:'Mortality',l:'Mortality',t:'sel',o:['Alive','In-hospital','Out-of-hospital'],w:'col-6 col-md-3'},
+   {"k":"Death_Date","l":"Date of death","t":"date","w":"col-12 col-md-4","gate":{"k":"Mortality","in":["In-hospital","Out-of-hospital"]}},
+   {"k":"Death_Cause","l":"Cause of death","t":"sel","w":"col-12 col-md-4","o":["","Heart failure","Sudden cardiac death","Other cardiovascular","Non-cardiovascular","Unknown"],"gate":{"k":"Mortality","in":["In-hospital","Out-of-hospital"]}},
    {k:'LostFU',l:'Lost to Follow-up',t:'sel',o:['No','Yes'],w:'col-6 col-md-3'},
-   {k:'LostFU_Reason',l:'LTFU Reason',t:'sel',o:['','Travel back home','Others'],w:'col-6 col-md-3',gate:{k:'LostFU',v:'Yes'}},
+   {k:'LostFU_Reason',l:'LTFU Reason',t:'sel',o:_admissionSelectValues('LostFU_Reason'),w:'col-6 col-md-3',gate:{k:'LostFU',v:'Yes'}},
    {k:'LostFU_Other',l:'Specify (Others)',t:'text',w:'col-12 col-md-6',gate:{k:'LostFU_Reason',v:'Others'}},
    {k:'_sub_Discharge',t:'subhead',l:'Discharge & Transfer',i:'fa-person-walking-arrow-right'},
    {k:'Discharge_Home',l:'Discharged Home',t:'sel',o:['No','Yes'],w:'col-6 col-md-3'},
@@ -6376,6 +6443,21 @@ var EXTRA_ADM_SCHEMA=[
    {k:'Referral',l:'Referral(s)',t:'btnmulti',o:['EP','Obesity Clinic','Sleep Clinic','DM/Endocrine','Nephrology','Cardiac Rehab','Dietician','Other'],w:'col-12'},
    {k:'Referral_Other',l:'Specify Other Referral(s)',t:'text',w:'col-12',ph:'Specify other referral(s)...',gate:{k:'Referral',contains:'Other'}},
    {k:'Notes',l:'Management Plan / Notes',t:'area',w:'col-12'}
+ ]}
+,
+ {sec:'Nurse Discharge Education Checklist',icon:'fa-clipboard-check',tint:'tint-plan',fields:[
+   {"k":"NDC_Diagnosis","l":"Patient understands the heart failure diagnosis","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_Pharmacist","l":"Medication list reviewed and explained by the clinical pharmacist","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_Weight","l":"Daily weight monitoring instructions provided","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_SodiumFluid","l":"Sodium and fluid restriction instructions reviewed","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_WarningSigns","l":"Heart failure warning signs and action plan (\"When to seek medical help\") reviewed","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_Handout","l":"Heart failure patient education handout provided (QR code scan)","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_KCCQ","l":"KCCQ-12 questionnaire completed","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_FollowUp","l":"Follow-up appointment scheduled and communicated","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_Labs","l":"4 sets of lab requests given","t":"sel","w":"col-12 col-md-6","o":["","Yes"]},
+   {"k":"NDC_Caregiver","l":"Family member / caregiver educated (if available)","t":"sel","w":"col-12 col-md-6","o":["","Yes","N/A"]},
+   {"k":"NDC_Nurse","l":"Nurse name / signature","t":"text","w":"col-12 col-md-4"},
+   {"k":"NDC_Date","l":"Date","t":"date","w":"col-12 col-md-4"},
  ]}
 ];
 
@@ -6419,6 +6501,8 @@ function _backfillExtraAdmGates(adm){
             if(v==null || String(v).trim()==='') return;          // detail empty — nothing to backfill
             if(_gateOpen(f.gate, adm)) return;                     // controller already open
             var g=f.gate;
+            // A date or cause alone must never infer where a death occurred.
+            if(g.k==='Mortality')return;
             if(g.v!=null && (adm[g.k]==null || adm[g.k]==='')){
                 adm[g.k]=g.v; changed=true;
             } else if(g.in && (adm[g.k]==null || adm[g.k]==='')){
@@ -6431,8 +6515,32 @@ function _backfillExtraAdmGates(adm){
 
 // Upgrade older repeat-admission records without losing legacy medication or
 // discharge data. New keys are added only when the richer editor has no value.
+var EXTRA_PROCEDURE_LABELS={"Proc_Device_Done": "Devices", "Proc_Ablation_Done": "Ablations", "Proc_Pericardiocentesis_Done": "Pericardiocentesis", "Proc_Pleural_Tapping_Done": "Pleural tapping", "Proc_Ascites_Tapping_Done": "Ascites tapping", "Proc_Other_Done": "Others"};
+function _syncExtraProcedureSummary(adm){
+    var prior=String(adm.InHospital_Procedures||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
+    var recognized=Object.values(EXTRA_PROCEDURE_LABELS).concat('CAG/PCI');
+    var parts=prior.filter(function(x){return recognized.indexOf(x)<0;});
+    if(adm.CAG_Done==='Yes'||adm.CAG_PCI_Done==='Yes')parts.push('CAG/PCI');
+    Object.keys(EXTRA_PROCEDURE_LABELS).forEach(function(k){if(adm[k]==='Yes')parts.push(EXTRA_PROCEDURE_LABELS[k]);});
+    adm.InHospital_Procedures=parts.join(', ');
+}
 function _migrateExtraAdmissionData(adm){
     var changed=false;
+    var prior=String(adm.InHospital_Procedures||'').split(',').map(function(x){return x.trim();});
+    Object.keys(EXTRA_PROCEDURE_LABELS).forEach(function(k){
+        if(adm[k]==null&&prior.indexOf(EXTRA_PROCEDURE_LABELS[k])>=0){adm[k]='Yes';changed=true;}
+    });
+    if(adm.CAG_Done==null&&prior.indexOf('CAG/PCI')>=0){adm.CAG_Done='Yes';changed=true;}
+    if(adm.Device_Done==null&&(adm.Device_Date||(adm.Device_Type&&adm.Device_Type!=='None'))){adm.Device_Done='Yes';changed=true;}
+    ['ECG','Echo','CMR','CPET'].forEach(function(group){
+        var key=group+'_Done';
+        var fields={ECG:['ECG_Images','ECG_Image','ECG_LBBB','ECG_QRS','ECG_Arrhythmia','ECG_Pacing'],
+          Echo:['ECHO','Echo_EDVI','Echo_ESVI','Echo_EF'],CMR:['CMR_CT'],CPET:[]};
+        if(adm[key]==null&&Object.keys(adm).some(function(k){
+            var match=fields[group].indexOf(k)>=0 || ((group==='CMR'||group==='CPET')&&k.indexOf(group+'_')===0&&k!==key);
+            return match&&adm[k]&&adm[k]!=='No'&&adm[k]!=='None'&&adm[k]!=='[]';
+        })){adm[key]='Yes';changed=true;}
+    });
     if(!adm.Discharge_Status){
         if(adm.Discharge_Walking==='Yes')adm.Discharge_Status='Walking';
         else if(adm.Discharge_Wheelchair==='Yes')adm.Discharge_Status='On Wheelchair';
@@ -6441,6 +6549,15 @@ function _migrateExtraAdmissionData(adm){
     }
     (ADMISSION_MED_LIST||[]).forEach(function(m){
         if(adm[m.id+'_Status']!==undefined||adm[m.id]||adm[m.id+'_Custom']||adm[m.id+'_Freq'])return;
+        if(m.acuteInfusion&&_hasLegacyAmiodaroneInfusion(adm)){
+            adm[m.id+'_Status']='Yes';
+            if(String(adm.Med_Arrhythmia).trim()==='Cordarone (infusion)'){
+                adm[m.id+'_Custom']=adm.Med_Arrhythmia_DoseCustom||adm.Med_Arrhythmia_Dose||'';
+                adm[m.id+'_Freq']=adm.Med_Arrhythmia_Freq||'';
+            }
+            changed=true;
+            return;
+        }
         var legacy=ADMISSION_MED_LEGACY_MAP[m.id],legacyVal=String(adm[legacy]||'');
         if(!legacy||!legacyVal)return;
         var candidates=Object.keys(ADMISSION_MED_LEGACY_MAP).filter(function(k){return ADMISSION_MED_LEGACY_MAP[k]===legacy;});
@@ -6505,7 +6622,7 @@ function _extraMedicationEditorHtml(idx, adm){
             html+='<select class="form-select" onchange="onExtraAdmissionMedStatusChange('+idx+',\''+m.id+'\',this.value)"><option value="No"'+(status==='No'?' selected':'')+'>No</option><option value="Yes"'+(status==='Yes'?' selected':'')+'>Yes</option><option value="Stopped"'+(status==='Stopped'?' selected':'')+'>Stopped</option></select>';
             html+='<div class="med-sub-fields'+(active?' visible':'')+'"><label style="font-size:0.7rem;">Dose (preset)</label><select class="form-select" onchange="updateExtraAdmission('+idx+',\''+m.id+'\',this.value)"><option value="">Select dose...</option>';
             m.doses.forEach(function(d){if(d!=='')html+='<option value="'+_esc(d)+'"'+(String(adm[m.id]||'')===String(d)?' selected':'')+'>'+_esc(d)+'</option>';});
-            html+='</select><label class="mt-1" style="font-size:0.7rem;">Custom Dose <small class="text-muted">(if not in list)</small></label><input type="text" class="form-control form-control-sm" value="'+_esc(adm[m.id+'_Custom']||'')+'" oninput="updateExtraAdmission('+idx+',\''+m.id+'_Custom\',this.value)">';
+            html+='</select><label class="mt-1" style="font-size:0.7rem;">'+(m.acuteInfusion?'Documented rate / regimen':'Custom Dose <small class="text-muted">(if not in list)</small>')+'</label><input type="text" class="form-control form-control-sm" value="'+_esc(adm[m.id+'_Custom']||'')+'" oninput="updateExtraAdmission('+idx+',\''+m.id+'_Custom\',this.value)">';
             html+='<label class="mt-1" style="font-size:0.7rem;">Frequency <small class="text-muted">(only if custom dose)</small></label><input type="text" class="form-control form-control-sm" value="'+_esc(adm[m.id+'_Freq']||'')+'" oninput="updateExtraAdmission('+idx+',\''+m.id+'_Freq\',this.value)">';
             html+='<label class="mt-1" style="font-size:0.7rem;">Dose change this admission</label><select class="form-select form-select-sm" onchange="updateExtraAdmission('+idx+',\''+m.id+'_Change\',this.value)"><option value=""'+(!adm[m.id+'_Change']?' selected':'')+'>No dose change</option><optgroup label="Increased to"><option value="Increased to custom dose"'+(adm[m.id+'_Change']==='Increased to custom dose'?' selected':'')+'>Increased to custom dose</option>';
             m.doses.forEach(function(d){if(d!==''){var v='Increased to '+d;html+='<option value="'+_esc(v)+'"'+(adm[m.id+'_Change']===v?' selected':'')+'>'+_esc(v)+'</option>';}});
@@ -6598,8 +6715,25 @@ function _extraFieldHtml(idx, f, adm){
         }
         return out;
     }
+    if(f.t==='complications'){
+        return '<div class="col-12"><div class="text-muted small mb-1"><i class="fa fa-hand-pointer me-1"></i>Tap any complication that occurred during the hospital stay.</div>'+_complicationOptionsHtml(idx,val)+'</div>';
+    }
     if(f.t==='fullmeds'){
         return out+_extraMedicationEditorHtml(idx,adm||{});
+    }
+    if(f.t==='gdmtRationale'){
+        if((document.getElementById('HF_Type')||{}).value!=='HFrEF')return '';
+        var rows='';
+        GDMT_PILLARS.forEach(function(key){
+            var present=ADMISSION_MED_LIST.some(function(m){
+                return ADMISSION_MED_LEGACY_MAP[m.id]===key && adm[m.id+'_Status']==='Yes';
+            });
+            if(!present){
+                var rk='Rationale_'+key;
+                rows+=_extraFieldHtml(idx,{k:rk,t:'sel',l:'Why no '+MED_FORMULARY[key].label+'?',o:GDMT_RATIONALE_OPTIONS,w:'col-6 col-md-3',_val:adm[rk]||''},adm);
+            }
+        });
+        return rows?'<div class="col-12"><h6 class="text-danger">GDMT Gap Rationale (HFrEF)</h6><div class="row g-2">'+rows+'</div></div>':'';
     }
     if(f.t==='ecgimages'){
         return out+_extraEcgGalleryEditorHtml(idx,adm||{});
@@ -6673,7 +6807,7 @@ function _extraFieldHtml(idx, f, adm){
 function _extraSectionBodyHtml(grp, adm, idx){
     var h='<div class="row g-2">';
     grp.fields.forEach(function(f){
-        if(!_gateOpen(f.gate, adm)) return; // smart: hide gated fields until unlocked
+        if((f.parent && adm[f.parent]!=='Yes')||!_gateOpen(f.gate, adm)) return;
         var copy={};for(var p in f){copy[p]=f[p];}
         copy._val=(adm[f.k]!=null?adm[f.k]:'');
         h+=_extraFieldHtml(idx,copy,adm);
@@ -6954,6 +7088,16 @@ function updateExtraAdmission(idx, field, value){
     var arr=_readExtraAdmissions();
     if(idx>=0 && idx<arr.length){
         arr[idx][field]=value;
+        if(field==='Inotropes_Used'&&value!=='Yes'){
+            Object.keys(arr[idx]).filter(function(k){return /^Inotrope_.+_MaxDose$/.test(k);}).forEach(function(k){arr[idx][k]='';});
+        }
+        if(field==='CAG_Done'&&value!=='Yes'){
+            arr[idx].CAG_PCI_Done='No';
+            ['CAG_PCI_Date','CAG_Stents_Number','CAG_PCI_Details'].forEach(function(k){arr[idx][k]='';});
+        }
+        if(field==='CAG_Done'||field==='CAG_PCI_Done'||Object.prototype.hasOwnProperty.call(EXTRA_PROCEDURE_LABELS,field)){
+            _syncExtraProcedureSummary(arr[idx]);
+        }
         // Discharge destinations are mutually exclusive, and the single status
         // dropdown is mirrored to old Yes/No keys for backward compatibility.
         if(field==='Discharge_Home'&&value==='Yes')arr[idx].Transfer_Other='No';
@@ -9885,6 +10029,9 @@ function _fillAdmissionFromSchema(rec,data){
             rec[f.k]=_readAdmissionSchemaValue(data,f.k);
         });
     });
+    ['A_Amiodarone_IV_Status','A_Amiodarone_IV_Custom','A_Amiodarone_IV_Freq'].forEach(function(k){
+        rec[k]=_readAdmissionSchemaValue(data,k);
+    });
     return rec;
 }
 
@@ -10117,6 +10264,13 @@ function buildAdmissionDetailHTML(adm){
                         rows+='<tr><td>'+_esc(it.l||it.k)+'</td><td><strong>'+_esc(pv)+'</strong></td></tr>';
                     }
                 });
+                return;
+            }
+            if(f.t==='fullmeds'){
+                var iv=adm.A_Amiodarone_IV_Status;
+                if(iv==='Yes'||iv==='Stopped'){
+                    rows+='<tr><td>Amiodarone (IV infusion)</td><td><strong>'+_esc(iv==='Stopped'?iv:[adm.A_Amiodarone_IV_Custom,adm.A_Amiodarone_IV_Freq].filter(Boolean).join(' · ')||'Recorded')+'</strong></td></tr>';
+                }
                 return;
             }
             if(String(f.k).charAt(0)==='_') return;
