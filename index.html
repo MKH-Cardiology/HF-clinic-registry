@@ -375,6 +375,34 @@ label{font-weight:600;font-size:.75rem;color:#495057;display:block;margin-bottom
 .btn-analytics-export:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,0.15);}
 .btn-export-pdf{background:linear-gradient(135deg,#0B2D5B,#1E88E5);color:#fff;}
 .btn-export-excel{background:linear-gradient(135deg,#1d6f42,#2ecc71);color:#fff;}
+
+#pageAnalytics .hf-review{padding:18px 20px;border:1px solid #dce6eb;background:white;box-shadow:0 3px 14px #18344f08;border-radius:14px;margin:0 0 16px;color:#142e48}
+#pageAnalytics .kpi-sub{color:#50677b}
+#pageAnalytics .stat-kpi{height:100%;margin:0}
+#pageAnalytics .hf-wide-note{display:none}
+@media(max-width:720px){#pageAnalytics .hf-wide-note{display:block;font-size:.76rem;font-weight:500;color:#466173;margin-top:6px}}
+.hf-review h3{font:700 1.04rem 'Outfit',sans-serif;margin:0 0 12px}
+.hf-review .hf-table-scroll{overflow-x:auto;border:1px solid #dae4eb;border-radius:10px}
+.hf-review table{width:100%;font-size:.83rem;font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0}
+.hf-review :is(th,td){padding:10px 12px;text-align:right;white-space:nowrap}
+.hf-review th{background:#e9f3f6;color:#145566;font-size:.77rem}
+.hf-review td{border-top:1px solid #e6edf2;background:white}
+.hf-review tr:nth-child(even) td{background:#f7fbfd}
+.hf-review :is(th,td):first-child{position:sticky;left:0;text-align:left;font-weight:600;box-shadow:1px 0 #e6edf2}
+#hfDataReview :is(th,td):first-child{white-space:normal;position:static}
+.hf-review p{margin:12px 0 0;font-size:.8rem;color:#456076;line-height:1.55}
+#pageAnalytics .analytics-tab-btn.active{background:#035967!important;color:white!important;box-shadow:0 0 0 2px #91d4d2;border-color:#035967}
+#pageAnalytics .gdmt-row .gdmt-pill{white-space:nowrap}
+#pageAnalytics .gdmt-row .gdmt-name{max-width:52%}
+#pageAnalytics .analytics-card,#pageAnalytics .analytics-panel,#pageAnalytics .analytics-card>div{min-width:0}
+#cascadeBody,#doseLadderBody,#benchTable,#echoPhenoBody,#ironBody,#mcsBody{overflow-x:auto}
+@media(max-width:575px){
+ #pageAnalytics .hf-review{padding:14px 12px}
+ .hf-review :is(th,td){padding:9px 8px}
+ #pageAnalytics .kpi-label,#pageAnalytics .kpi-sub{overflow-wrap:anywhere}
+ #pageAnalytics .stat-kpi{height:100%;margin:0;padding:10px 6px}
+ #pageAnalytics .gdmt-row{padding:6px 4px;font-size:.75rem}
+}
 .analytics-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
 .analytics-tab-btn{padding:6px 13px;border-radius:20px;border:2px solid #e9ecef;background:#fff;font-size:0.75rem;font-weight:600;color:#6c757d;cursor:pointer;transition:all 0.2s;}
 .analytics-tab-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
@@ -3692,19 +3720,20 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
             </div>
             <div class="analytics-panel active" id="tab-overview">
                 <div class="row g-3">
-                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart"></i> HF Type Distribution</div><div class="analytics-chart-wrap"><canvas id="chartHFType"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart"></i> Recorded HF type</div><div class="analytics-chart-wrap"><canvas id="chartHFType"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-user-group"></i> NYHA Class Distribution <small class="text-muted" style="text-transform:none;font-weight:500;">(latest)</small></div><div class="analytics-chart-wrap"><canvas id="chartNYHA"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-venus-mars"></i> Gender Distribution</div><div class="analytics-chart-wrap-sm"><canvas id="chartGender"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-users"></i> Age Group Distribution</div><div class="analytics-chart-wrap-sm"><canvas id="chartAge"></canvas></div></div></div>
-                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-layer-group"></i> ESC 2026 grouping (latest LVEF)</div><div class="analytics-chart-wrap-sm"><canvas id="cfEsc2026Chart"></canvas></div><div class="small text-muted mt-1" id="cfEsc2026Note"></div></div></div>
+                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-layer-group"></i> ESC 2026 grouping (latest EF or stored type)</div><div class="analytics-chart-wrap-sm"><canvas id="cfEsc2026Chart"></canvas></div><div class="small text-muted mt-1" id="cfEsc2026Note"></div></div></div>
                 </div>
             </div>
             <div class="analytics-panel" id="tab-gdmt">
                 <div class="analytics-card mb-3"><div class="analytics-card-title"><i class="fa fa-pills"></i> GDMT Uptake <small class="text-muted" style="font-weight:normal;font-size:0.7rem;">(living patients)</small></div><div id="gdmtBars"></div></div>
+                <section class="hf-review" id="hfPillarReview"></section>
                 <div class="row g-3">
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-check-circle"></i> Quadruple Therapy · LVEF &lt;50%</div><div class="analytics-chart-wrap-sm"><canvas id="chartQuad"></canvas></div></div></div>
-                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-gauge-high"></i> GDMT at Target Dose</div><div class="analytics-chart-wrap-sm"><canvas id="chartMaxGDMT"></canvas></div></div></div>
-                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> Improved EF (HFimpEF) · HFrEF patients</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-gauge-high"></i> GDMT at clinic target</div><div class="analytics-chart-wrap-sm"><canvas id="chartMaxGDMT"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> Improved EF · baseline LVEF ≤40%</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-hand-holding-medical"></i> Treatment Compliance <small class="text-muted" style="font-weight:normal;font-size:0.7rem;">(latest visit)</small></div><div class="analytics-chart-wrap-sm"><canvas id="chartCompliance"></canvas></div></div></div>
                 </div>
             </div>
@@ -3725,10 +3754,11 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 </div>
             </div>
             <div class="analytics-panel" id="tab-outcomes">
+                <section class="hf-review" id="hfReturnReview"></section>
                 <div class="row g-3">
-                    <div class="col-12 col-md-4"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-hospital"></i> Admission Frequency</div><div class="analytics-chart-wrap"><canvas id="chartAdmissions"></canvas></div></div></div>
+                    <div class="col-12 col-md-4"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-hospital"></i> Admissions last year (entered)</div><div class="analytics-chart-wrap"><canvas id="chartAdmissions"></canvas></div></div></div>
                     <div class="col-12 col-md-4"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-running"></i> Cardiac Rehab Enrollment</div><div class="analytics-chart-wrap-sm"><canvas id="chartRehab"></canvas></div></div></div>
-                    <div class="col-12 col-md-4"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-calendar-check"></i> Avg Length of Stay</div><div id="losStats" style="padding:10px 0;"></div></div></div>
+                    <div class="col-12 col-md-4"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-calendar-check"></i> Index length of stay (days)</div><div id="losStats" style="padding:10px 0;"></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-rotate-left"></i> HF readmissions by interval</div><div class="analytics-chart-wrap-sm"><canvas id="cfReadmitChart"></canvas></div><div class="small text-muted mt-1" id="cfReadmitNote"></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-user-check"></i> Vital and follow-up status</div><div class="analytics-chart-wrap-sm"><canvas id="cfStatusChart"></canvas></div><div class="small text-muted mt-1" id="cfStatusNote"></div></div></div>
                     <div class="col-12"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-arrows-rotate"></i> Readmission counter · all patients</div><div id="cfReadmCounter"></div></div></div>
@@ -3754,7 +3784,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
             <div class="analytics-panel" id="tab-table1">
                 <div class="analytics-card">
                     <div class="analytics-card-title"><i class="fa fa-table"></i> Table 1 — Baseline Characteristics (stratified by HF Phenotype)</div>
-                    <div class="text-muted small mb-2">Continuous variables: median [IQR] (Kruskal-Wallis). Categorical: n (%) (Chi-square or Fisher exact). 95% CIs for proportions (Wilson). <span class="text-warning">"n too small" = group n &lt; 10.</span></div>
+                    <div class="text-muted small mb-2">Continuous variables: median [IQR] (Kruskal-Wallis). Categorical: n (%) (Chi-square, suppressed when expected count &lt;5). 95% CIs for proportions (Wilson). <span class="text-warning">"n too small" = group n &lt; 10.</span></div>
                     <div class="d-flex gap-2 mb-2 flex-wrap">
                         <button class="btn btn-sm btn-outline-dark" onclick="copyTableToClipboard('table1Body')"><i class="fa fa-copy me-1"></i>Copy as TSV</button>
                         <button class="btn btn-sm btn-outline-success" onclick="downloadPaperPNG('table1Card','Table1_Baseline')"><i class="fa fa-image me-1"></i>Save PNG</button>
@@ -3806,7 +3836,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
             <div class="analytics-panel" id="tab-cascade">
                 <div class="analytics-card mb-3">
                     <div class="analytics-card-title"><i class="fa fa-stairs"></i> GDMT Cascade — HFrEF</div>
-                    <div class="text-muted small mb-2">Step-by-step attrition: diagnosed → on ACEi/ARB/ARNI → +BB → +MRA → +SGLT2i → all four pillars → on ≥50% target dose → LV recovered.</div>
+                    <div class="text-muted small mb-2">Current treatment by cumulative drug class. The two historical measures below are independent of the cascade.</div>
                     <button class="btn btn-sm btn-outline-success mb-2" onclick="downloadPaperPNG('cascadeCard','Fig2_GDMT_Cascade')"><i class="fa fa-image me-1"></i>Save PNG</button>
                     <div id="cascadeCard" style="background:#fff;padding:8px;">
                         <div id="cascadeBody"></div>
@@ -3824,9 +3854,10 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 </div>
             </div>
             <div class="analytics-panel" id="tab-longitudinal">
+                <section class="hf-review" id="hfVisitReview"></section>
                 <div class="analytics-card mb-3">
                     <div class="analytics-card-title"><i class="fa fa-wave-square"></i> Longitudinal Trajectories</div>
-                    <div class="text-muted small mb-2">Mean ± 95% CI across visits 1-N. Stratified by HF phenotype.</div>
+                    <div class="text-muted small mb-2">Mean by visit and recorded phenotype. Group totals include non-contributors. Hover over a point for its sample size.</div>
                     <div class="d-flex gap-2 mb-2 flex-wrap align-items-center">
                         <label class="small mb-0"><b>Variable:</b></label>
                         <select class="form-select form-select-sm" id="trajVar" style="width:auto;" onchange="buildLongitudinal()">
@@ -3845,7 +3876,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 </div>
                 <div class="analytics-card">
                     <div class="analytics-card-title"><i class="fa fa-chart-column"></i> KCCQ Change Distribution (Latest − Baseline)</div>
-                    <div class="text-muted small mb-2">Histogram. Vertical lines mark MCID (±5 pts) and large clinical change (±10 pts).</div>
+                    <div class="text-muted small mb-2">First and latest distinct assessment dates. Stable scores include zero change. Improvement and worsening start at ±5 points.</div>
                     <button class="btn btn-sm btn-outline-success mb-2" onclick="downloadPaperPNG('kccqChangeCard','Fig4_KCCQ_Change')"><i class="fa fa-image me-1"></i>Save PNG</button>
                     <div id="kccqChangeCard" style="background:#fff;padding:8px;">
                         <div class="analytics-chart-wrap"><canvas id="kccqChangeChart"></canvas></div>
@@ -3854,9 +3885,10 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 </div>
             </div>
             <div class="analytics-panel" id="tab-quality">
+                <section class="hf-review" id="hfDataReview"></section>
                 <div class="analytics-card mb-3">
-                    <div class="analytics-card-title"><i class="fa fa-award"></i> Guideline Benchmark Gaps — HFrEF GDMT</div>
-                    <div class="text-muted small mb-2">Our uptake vs published quality benchmarks (Get-With-The-Guidelines targets shown as red reference line). Negative gap = under-treatment.</div>
+                    <div class="analytics-card-title"><i class="fa fa-award"></i> HFrEF treatment uptake and illustrative reference values</div>
+                    <div class="text-muted small mb-2">Crude uptake among living patients in the current HFrEF group. Reference values are unvalidated. No adjustment for contraindications or case mix.</div>
                     <button class="btn btn-sm btn-outline-success mb-2" onclick="downloadPaperPNG('benchCard','Fig5_Benchmarks')"><i class="fa fa-image me-1"></i>Save PNG</button>
                     <div id="benchCard" style="background:#fff;padding:8px;">
                         <div class="analytics-chart-wrap"><canvas id="benchChart"></canvas></div>
@@ -3865,10 +3897,10 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 </div>
                 <div class="analytics-card mb-3">
                     <div class="analytics-card-title"><i class="fa fa-user-doctor"></i> Physician Variation — GDMT Completeness</div>
-                    <div class="text-muted small mb-2">Funnel plot: each dot = one physician. Lines = 95% and 99.8% control limits around overall mean. Dots outside limits = statistically significant outliers.</div>
+                    <div class="text-muted small mb-2">Funnel plot: each dot = one physician. Lines = 95% and 99.8% control limits around overall mean. Living HFrEF patients only. Minimum five per named physician. Unassigned patients are excluded. Unadjusted signals require review.</div>
                     <button class="btn btn-sm btn-outline-success mb-2" onclick="downloadPaperPNG('funnelCard','Fig6_Funnel')"><i class="fa fa-image me-1"></i>Save PNG</button>
                     <div id="funnelCard" style="background:#fff;padding:8px;">
-                        <div class="analytics-chart-wrap-lg"><canvas id="funnelChart"></canvas></div>
+                        <div class="analytics-chart-wrap-lg"><div class="small text-muted" id="hfFunnelNote"></div><canvas id="funnelChart"></canvas></div>
                     </div>
                 </div>
                 <div class="analytics-card">
@@ -11872,33 +11904,33 @@ function _computeLatestMedFlags(patient, latestVisit){
 }
 
 function buildKPIs(d,n){
-    // Quad GDMT — recomputed from _latestMeds (latest visit overlay) for accuracy
-    var quad=d.filter(function(p){
-        var m = p._latestMeds || {};
-        return m.onARNI && m.onSGLT2i && m.onBB && m.onMRA;
-    }).length;
+    var eligible=d.filter(_cfIsHFrEF), quad=eligible.filter(_cfQuad).length;
     var hfref=d.filter(function(p){return p.HF_Type==='HFrEF';}).length;
-    var anyAdm=d.filter(function(p){var a=parseInt(p.Admissions||0);return a>0;}).length;
+    var admKnown=d.filter(function(p){return /^\d+$/.test(String(p.Admissions ?? '').trim());});
+    var anyAdm=admKnown.filter(function(p){return Number(p.Admissions)>0;}).length;
     var avgEF=0,efCount=0;
     d.forEach(function(p){
         // Prefer latest snapshot EF if visit overlay produced one
-        var efVal = (p._latest && p._latest.Echo_EF) ? p._latest.Echo_EF : p.EF_Diagnosis;
+        var efVal = p._cf && p._cf.profile.ef;
         var ef=parseFloat(efVal);
         if(!isNaN(ef)&&ef>0){avgEF+=ef;efCount++;}
     });
     avgEF=efCount>0?Math.round(avgEF/efCount):0;
+    var firstLow=d.filter(p=>p._cf&&CF.efImprovement(p,p._cf).hfref);
+    var reassessed=firstLow.filter(p=>CF.efImprovement(p,p._cf).followUp).length;
     var kpis=[
         {num:n,label:'Total Patients',sub:'Registry',color:'#0B2D5B'},
-        {num:pctStr(quad,n),label:'Quad GDMT',sub:quad+' patients (latest)',color:'#1d6f42'},
-        {num:pctStr(hfref,n),label:'HFrEF',sub:hfref+' patients',color:'#1E88E5'},
-        {num:anyAdm,label:'≥1 Admission Last Yr',sub:pctStr(anyAdm,n)+' of registry',color:'#dc3545'},
-        {num:avgEF+(avgEF?'%':'—'),label:'Mean EF',sub:efCount+' with data',color:'#0f3460'}
+        {num:eligible.length?pctStr(quad,eligible.length):'—',label:'Quad GDMT',sub:quad+'/'+eligible.length+' living HFrEF (current group)',color:'#1d6f42'},
+        {num:pctStr(hfref,n),label:'Recorded HFrEF',sub:hfref+' patients',color:'#1E88E5'},
+        {num:admKnown.length?anyAdm:'—',label:'≥1 Admission Last Yr',sub:admKnown.length+' recorded, '+(n-admKnown.length)+' unknown',color:'#dc3545'},
+        {num:avgEF?avgEF+'%':'—',label:'Mean EF',sub:efCount+' with data',color:'#0f3460'},
+        {num:firstLow.length?pctStr(reassessed,firstLow.length):'—',label:'EF reassessed',sub:reassessed+'/'+firstLow.length+' baseline EF ≤40%',color:'#035967'}
     ];
     var html='';
     kpis.forEach(function(k){html+="<div class='col-4 col-md-2'><div class='stat-kpi' style='border-top-color:"+k.color+"'><div class='kpi-num' style='color:"+k.color+"'>"+k.num+"</div><div class='kpi-label'>"+k.label+"</div><div class='kpi-sub'>"+k.sub+"</div></div></div>";});
     document.getElementById('kpiRow').innerHTML=html;
 }
-function buildOverview(d,n){var hfTypes={HFrEF:0,HFmrEF:0,HFpEF:0,Other:0};d.forEach(function(p){if(hfTypes[p.HF_Type]!==undefined)hfTypes[p.HF_Type]++;else if(p.HF_Type)hfTypes.Other++;});makeChart('chartHFType','doughnut',Object.keys(hfTypes),[{data:Object.values(hfTypes),backgroundColor:['#0B2D5B','#1E88E5','#e74c3c','#aaa'],borderWidth:2}],{plugins:{legend:{position:'bottom'}}});var nyha={I:0,II:0,III:0,IV:0,Unknown:0};d.forEach(function(p){var _ny=(typeof _cfLatestNYHA==='function')?_cfLatestNYHA(p):p.NYHA;if(nyha[_ny]!==undefined)nyha[_ny]++;else nyha.Unknown++;});makeChart('chartNYHA','bar',Object.keys(nyha),[{label:'Patients',data:Object.values(nyha),backgroundColor:['#27ae60','#f39c12','#e74c3c','#0B2D5B','#aaa'],borderRadius:6}],{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}});var male=d.filter(function(p){return p.Gender==='Male';}).length,female=d.filter(function(p){return p.Gender==='Female';}).length;makeChart('chartGender','pie',['Male','Female','Unknown'],[{data:[male,female,n-male-female],backgroundColor:['#2980b9','#e91e63','#aaa'],borderWidth:2}],{});var ag={'<40':0,'40-49':0,'50-59':0,'60-69':0,'70-79':0,'≥80':0};d.forEach(function(p){var a=parseInt(p.Age)||0;if(a<40)ag['<40']++;else if(a<50)ag['40-49']++;else if(a<60)ag['50-59']++;else if(a<70)ag['60-69']++;else if(a<80)ag['70-79']++;else ag['≥80']++;});makeChart('chartAge','bar',Object.keys(ag),[{label:'Patients',data:Object.values(ag),backgroundColor:'#0f3460',borderRadius:6}],{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}});}
+function buildOverview(d,n){var hfTypes={HFrEF:0,HFmrEF:0,HFpEF:0,Other:0};d.forEach(function(p){if(hfTypes[p.HF_Type]!==undefined)hfTypes[p.HF_Type]++;else if(p.HF_Type)hfTypes.Other++;else hfTypes.Unknown=(hfTypes.Unknown||0)+1;});makeChart('chartHFType','doughnut',Object.keys(hfTypes),[{data:Object.values(hfTypes),backgroundColor:['#0B2D5B','#1E88E5','#e74c3c','#aaa'],borderWidth:2}],{plugins:{legend:{position:'bottom'}}});var nyha={I:0,II:0,III:0,IV:0,Unknown:0};d.forEach(function(p){var _ny=(typeof _cfLatestNYHA==='function')?_cfLatestNYHA(p):p.NYHA;if(nyha[_ny]!==undefined)nyha[_ny]++;else nyha.Unknown++;});makeChart('chartNYHA','bar',Object.keys(nyha),[{label:'Patients',data:Object.values(nyha),backgroundColor:['#27ae60','#f39c12','#e74c3c','#0B2D5B','#aaa'],borderRadius:6}],{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}});var male=d.filter(function(p){return p.Gender==='Male';}).length,female=d.filter(function(p){return p.Gender==='Female';}).length;makeChart('chartGender','pie',['Male','Female','Unknown'],[{data:[male,female,n-male-female],backgroundColor:['#2980b9','#e91e63','#aaa'],borderWidth:2}],{});var ag={'<40':0,'40-49':0,'50-59':0,'60-69':0,'70-79':0,'≥80':0};d.forEach(function(p){var a=parseInt(p.Age);if(!Number.isFinite(a)||a<=0)ag.Unknown=(ag.Unknown||0)+1;else if(a<40)ag['<40']++;else if(a<50)ag['40-49']++;else if(a<60)ag['50-59']++;else if(a<70)ag['60-69']++;else if(a<80)ag['70-79']++;else ag['≥80']++;});makeChart('chartAge','bar',Object.keys(ag),[{label:'Patients',data:Object.values(ag),backgroundColor:'#0f3460',borderRadius:6}],{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}});}
 function buildGDMT(d,n){
     // Use _latestMeds (computed in loadAnalytics) which overlays the most recent visit's medications
     // on top of baseline. Falls back gracefully if a patient has no visits yet.
@@ -11957,12 +11989,13 @@ function buildOutcomes(d,n){var alive=d.filter(function(p){return p.Mortality===
 // Those fields remain available clinically, while the dashboard focuses on
 // admissions, rehabilitation and length of stay.
 buildOutcomes=function(d,n){
-    var admBins={'0':0,'1':0,'2':0,'3':0,'4+':0};
-    d.forEach(function(p){var a=parseInt(p.Admissions)||0;if(a===0)admBins['0']++;else if(a===1)admBins['1']++;else if(a===2)admBins['2']++;else if(a===3)admBins['3']++;else admBins['4+']++;});
-    makeChart('chartAdmissions','bar',Object.keys(admBins).map(function(k){return k+' admission'+(k==='1'?'':'s');}),[{label:'Patients',data:Object.values(admBins),backgroundColor:'#1E88E5',borderRadius:6}],{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}});
+    var admBins={'0':0,'1':0,'2':0,'3':0,'4+':0,Unknown:0};
+    d.forEach(function(p){var a=parseInt(p.Admissions,10);if(!/^\d+$/.test(String(p.Admissions ?? '').trim()))admBins.Unknown++;else if(a===0)admBins['0']++;else if(a===1)admBins['1']++;else if(a===2)admBins['2']++;else if(a===3)admBins['3']++;else admBins['4+']++;});
+    makeChart('chartAdmissions','bar',Object.keys(admBins).map(function(k){return k==='Unknown'?k:k+' admission'+(k==='1'?'':'s');}),[{label:'Patients',data:Object.values(admBins),backgroundColor:'#1E88E5',borderRadius:6}],{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}});
     var rehab=d.filter(function(p){return p.Rehab==='Yes';}).length;
-    makeChart('chartRehab','doughnut',['Enrolled','Not Enrolled'],[{data:[rehab,n-rehab],backgroundColor:['#2980b9','#e9ecef'],borderWidth:2}],{});
-    var losVals=d.map(function(p){return parseFloat(p.LOS);}).filter(function(v){return!isNaN(v)&&v>0;});
+    var noRehab=d.filter(p=>p.Rehab==='No').length;
+    makeChart('chartRehab','doughnut',['Enrolled','Not Enrolled','Unknown'],[{data:[rehab,noRehab,n-rehab-noRehab],backgroundColor:['#2980b9','#e9ecef','#aabac8'],borderWidth:2}],{});
+    var losVals=d.map(function(p){return parseFloat(p.LOS);}).filter(function(v){return Number.isFinite(v)&&v>=0;});
     var avgLOS=losVals.length?(losVals.reduce(function(a,b){return a+b;},0)/losVals.length).toFixed(1):'—';
     var maxLOS=losVals.length?Math.max.apply(null,losVals):'—';
     var target=document.getElementById('losStats');
@@ -11990,7 +12023,7 @@ function buildGDMTGap(d,n){
     html+='</tbody></table>';
     document.getElementById('gdmtGapTableWrap').innerHTML=html;
 }
-function buildEnrollment(d,n){var months={};d.forEach(function(p){if(!p.timestamp)return;var m=p.timestamp.substring(0,7);months[m]=(months[m]||0)+1;});var sorted=Object.keys(months).sort();makeChart('chartEnrollment','line',sorted.map(function(m){var parts=m.split('-');return parts[1]+'/'+parts[0];}),
+function buildEnrollment(d,n){var months={};d.forEach(function(p){if(!CF.iso(p.timestamp))return;var m=CF.iso(p.timestamp).substring(0,7);months[m]=(months[m]||0)+1;});var sorted=Object.keys(months).sort();makeChart('chartEnrollment','line',sorted.map(function(m){var parts=m.split('-');return parts[1]+'/'+parts[0];}),
     [{label:'New Patients',data:sorted.map(function(m){return months[m];}),borderColor:'#0B2D5B',backgroundColor:'rgba(11,45,91,0.1)',fill:true,tension:0.3,pointRadius:5,pointBackgroundColor:'#0B2D5B'}],
     {plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}});}
 
@@ -12093,9 +12126,10 @@ var Stats = (function(){
         var all=[]; groups.forEach(function(g,i){ g.forEach(function(v){ all.push({v:v,g:i}); }); });
         all.sort(function(x,y){return x.v-y.v;});
         // assign ranks (average for ties)
-        var i=0;
+        var i=0, ties=0;
         while(i<all.length){
             var j=i; while(j<all.length-1 && all[j+1].v===all[i].v) j++;
+            var size=j-i+1; ties+=size*size*size-size;
             var avgRank=(i+j)/2 + 1;
             for(var k=i;k<=j;k++) all[k].r=avgRank;
             i=j+1;
@@ -12107,6 +12141,9 @@ var Stats = (function(){
         Object.keys(nByG).forEach(function(gi){ H += sumByG[gi]*sumByG[gi]/nByG[gi]; });
         H = (12/(N*(N+1)))*H - 3*(N+1);
         var df=groups.length-1;
+        var correction=1-ties/(N*N*N-N);
+        if(correction<=0) return {H:NaN,df:df,p:NaN,N:N};
+        H=Math.max(0,H/correction);
         return {H:H,df:df,p:chiSquarePvalue(H,df),N:N};
     }
     // Wilson 95% CI for a proportion
@@ -12122,7 +12159,7 @@ var Stats = (function(){
     function fmtP(p){
         if(p===null||isNaN(p)||p===undefined) return '—';
         if(p<0.001) return '<0.001';
-        if(p<0.01) return p.toFixed(3);
+        if(p<0.1) return p.toFixed(3);
         return p.toFixed(2);
     }
     function fmtN(v,decimals){
@@ -12189,7 +12226,7 @@ function _fmtIQR(arr){
     var clean=arr.filter(function(x){ return typeof x==='number' && !isNaN(x); });
     if(clean.length===0) return '—';
     var m=Stats.median(clean), q=Stats.iqr(clean);
-    return Stats.fmtN(m)+' ['+Stats.fmtN(q[0])+'–'+Stats.fmtN(q[1])+']';
+    return Stats.fmtN(m)+' ['+Stats.fmtN(q[0])+'–'+Stats.fmtN(q[1])+'] <small>(n='+clean.length+')</small>';
 }
 function _fmtPct(success,n){
     if(n===0) return '—';
@@ -12199,6 +12236,11 @@ function _fmtPct(success,n){
 }
 
 // Variable name → display label & accessor function (numeric or categorical)
+function baselineListed(v){
+    return String(v||'').split(',').some(function(x){
+        return x.trim() && !/^(no|none|stopped|held|hold)$/i.test(x.trim());
+    })?'Yes':'No';
+}
 var T1_VARS = [
     {label:'Demographics',header:true},
     {label:'Age, years',     fn:function(p){return parseFloat(p.Age);}, type:'num'},
@@ -12221,16 +12263,16 @@ var T1_VARS = [
     {label:'Sodium, mmol/L',    fn:function(p){return parseFloat(p.Lab_Na);}, type:'num'},
     {label:'Potassium, mmol/L', fn:function(p){return parseFloat(p.Lab_K);}, type:'num'},
     {label:'Hemoglobin, g/dL',  fn:function(p){return parseFloat(p.Lab_Hb);}, type:'num'},
-    {label:'NT-proBNP, pg/mL',  fn:function(p){return parseFloat(p.Lab_BNP_only)||parseFloat(p.Lab_BNP);}, type:'num'},
+    {label:'NT-proBNP, pg/mL',  fn:function(p){return parseFloat(p.Lab_BNP);}, type:'num'},
     {label:'Medications (baseline)',header:true},
-    {label:'ACEi/ARB',          fn:function(p){var v=p.Med_ACEiARB; return v&&v!=='No'&&v!=='None'?'Yes':'No';}, type:'cat'},
+    {label:'ACEi/ARB',          fn:function(p){var v=p.Med_ACEiARB; return baselineListed(v);}, type:'cat'},
     {label:'ARNI',              fn:function(p){return p.Med_ARNI==='Yes'?'Yes':'No';}, type:'cat'},
-    {label:'Beta-blocker',      fn:function(p){var v=p.Med_BB; return v&&v!=='No'&&v!=='None'?'Yes':'No';}, type:'cat'},
-    {label:'MRA',               fn:function(p){var v=p.Med_MRA; return v&&v!=='No'&&v!=='None'?'Yes':'No';}, type:'cat'},
-    {label:'SGLT2i',            fn:function(p){var v=p.Med_SGLT2i; return v&&v!=='No'&&v!=='None'?'Yes':'No';}, type:'cat'},
-    {label:'Loop diuretic',     fn:function(p){var v=p.Med_Diuretic; return v&&v!=='No'&&v!=='None'?'Yes':'No';}, type:'cat'},
-    {label:'OAC',               fn:function(p){var v=p.Med_OAC; return v&&v!=='No'&&v!=='None'?'Yes':'No';}, type:'cat'},
-    {label:'Statin',            fn:function(p){var v=p.Med_Statin; return v&&v!=='No'&&v!=='None'?'Yes':'No';}, type:'cat'}
+    {label:'Beta-blocker',      fn:function(p){var v=p.Med_BB; return baselineListed(v);}, type:'cat'},
+    {label:'MRA',               fn:function(p){var v=p.Med_MRA; return baselineListed(v);}, type:'cat'},
+    {label:'SGLT2i',            fn:function(p){var v=p.Med_SGLT2i; return baselineListed(v);}, type:'cat'},
+    {label:'Loop diuretic',     fn:function(p){var v=p.Med_Diuretic; return baselineListed(v);}, type:'cat'},
+    {label:'OAC',               fn:function(p){var v=p.Med_OAC; return baselineListed(v);}, type:'cat'},
+    {label:'Statin',            fn:function(p){var v=p.Med_Statin; return baselineListed(v);}, type:'cat'}
 ];
 
 // ---------- TABLE 1 ----------
@@ -12254,12 +12296,25 @@ function buildTable1(){
         }
         html+='<tr><td style="text-align:left;padding:5px 8px;">'+v.label+'</td>';
         var overallVals = overall.map(v.fn);
+        if(v.label==='NYHA class'){
+            function classes(list){
+                var a=list.map(v.fn);
+                return ['I','II','III','IV','Unknown'].map(function(k){
+                    var n=a.filter(function(x){return k==='Unknown'?!/^(I|II|III|IV)$/.test(x):x===k;}).length;
+                    return k+' '+n+'/'+a.length;
+                }).join('<br>');
+            }
+            html+='<td>'+classes(overall)+'</td>';
+            groups.forEach(function(g){ html+='<td>'+(byG[g].length<MIN_N?'n too small':classes(byG[g]))+'</td>'; });
+            html+='<td>—</td></tr>';
+            return;
+        }
         if(v.type==='num'){
             html+='<td>'+_fmtIQR(overallVals)+'</td>';
             var groupVals=groups.map(function(g){ return byG[g].map(v.fn); });
             groups.forEach(function(g,i){ html+='<td>'+(byG[g].length<MIN_N?'<i class="text-warning small">n too small</i>':_fmtIQR(groupVals[i]))+'</td>'; });
             // Kruskal-Wallis across groups (only if all have ≥ MIN_N)
-            var anyTooSmall = groups.some(function(g){ return byG[g].length<MIN_N; });
+            var anyTooSmall = groupVals.some(function(vals){return vals.filter(Number.isFinite).length<MIN_N;});
             if(anyTooSmall){ html+='<td><i class="text-warning small">n too small</i></td>'; }
             else { var kw=Stats.kruskalWallis(groupVals); html+='<td>'+Stats.fmtP(kw.p)+'</td>'; }
         } else { // categorical Yes/No (or multi-level)
@@ -12277,7 +12332,7 @@ function buildTable1(){
                 var rowVals=[], colVals=[];
                 groups.forEach(function(g){ byG[g].forEach(function(p){ rowVals.push(g); colVals.push(v.fn(p)); }); });
                 var ct=Stats.chiSquareTest(rowVals,colVals);
-                html+='<td>'+Stats.fmtP(ct.p)+(ct.minExp<5?' <span class="text-warning small" title="One or more expected cell counts <5; consider Fisher exact">⚠</span>':'')+'</td>';
+                html+='<td>'+(ct.minExp<5?'—':Stats.fmtP(ct.p))+(ct.minExp<5?' <span class="text-warning small" title="One or more expected cell counts <5; consider Fisher exact">⚠</span>':'')+'</td>';
             }
         }
         html+='</tr>';
@@ -12292,13 +12347,13 @@ function buildTable2(){
     var byG={}; groups.forEach(function(g){ byG[g]=d.filter(function(p){return _hfPheno(p)===g;}); });
     var OUTCOMES = [
         {label:'Any HF readmission', fn:function(p){return (typeof _cfReadmissions==='function'?_cfReadmissions(p).length>0:(parseInt(p.Admissions,10)||0)>0)?'Yes':'No';}, type:'cat'},
-        {label:'LV recovery', fn:function(p){return p.Recovered_LV==='Yes'?'Yes':'No';}, type:'cat'},
-        {label:'Quadruple GDMT', fn:function(p){return _cfQuad(p)?'Yes':'No';}, type:'cat'},
-        {label:'On maximum GDMT doses', fn:function(p){return p.Max_GDMT==='Yes'?'Yes':'No';}, type:'cat'},
+        {label:'LV recovery (entered)', fn:function(p){return p.Recovered_LV==='Yes'?'Yes':'No';}, type:'cat'},
+        {label:'Current quadruple GDMT (living reduced-EF group)', fn:function(p){return !_cfIsHFrEF(p)?null:_cfQuad(p)?'Yes':'No';}, type:'cat'},
+        {label:'Clinic GDMT target ever reached (classified patients)', fn:function(p){return !p._cfTarget?.group?null:p.Max_GDMT==='Yes'?'Yes':'No';}, type:'cat'},
         {label:'Advanced HF therapy', fn:function(p){return p.Adv_HF_Therapy==='Yes'?'Yes':'No';}, type:'cat'},
         {label:'Strong HF eligible', fn:function(p){return p.Strong_HF==='Yes'?'Yes':'No';}, type:'cat'},
-        {label:'Number of admissions', fn:function(p){return parseFloat(p.Admissions);}, type:'num'},
-        {label:'Length of stay (days)', fn:function(p){return parseFloat(p.LOS);}, type:'num'}
+        {label:'Admissions last year (as entered)', fn:function(p){return parseFloat(p.Admissions);}, type:'num'},
+        {label:'Index length of stay (days)', fn:function(p){var v=parseFloat(p.LOS);return v>=0?v:NaN;}, type:'num'}
     ];
     var html='<table class="table table-sm table-bordered" style="font-size:0.8rem;background:#fff;border-collapse:collapse;">';
     html+='<thead style="background:#0f3460;color:#fff;"><tr><th style="text-align:left;">Outcome</th>';
@@ -12312,19 +12367,21 @@ function buildTable2(){
             html+='<td>'+_fmtIQR(overallVals)+'</td>';
             var gv=groups.map(function(g){ return byG[g].map(o.fn); });
             groups.forEach(function(g,i){ html+='<td>'+(byG[g].length<MIN_N?'<i class="text-warning small">n too small</i>':_fmtIQR(gv[i]))+'</td>'; });
-            var anyTooSmall=groups.some(function(g){return byG[g].length<MIN_N;});
+            var anyTooSmall=gv.some(function(vals){return vals.filter(Number.isFinite).length<MIN_N;});
             html+='<td>'+(anyTooSmall?'<i class="text-warning small">n too small</i>':Stats.fmtP(Stats.kruskalWallis(gv).p))+'</td>';
         } else {
             var yesAll=overallVals.filter(function(x){return x==='Yes';}).length;
-            html+='<td>'+_fmtPct(yesAll,d.length)+'</td>';
+            var eligible=groups.map(function(g){return byG[g].filter(function(p){return o.fn(p)!=null;});});
+            html+='<td>'+_fmtPct(yesAll,overallVals.filter(x=>x!=null).length)+'</td>';
             var yByG=groups.map(function(g){ return byG[g].map(o.fn).filter(function(x){return x==='Yes';}).length; });
-            groups.forEach(function(g,i){ html+='<td>'+(byG[g].length<MIN_N?'<i class="text-warning small">n too small</i>':_fmtPct(yByG[i],byG[g].length))+'</td>'; });
-            var anyTooSmall2=groups.some(function(g){return byG[g].length<MIN_N;});
+            groups.forEach(function(g,i){ html+='<td>'+(eligible[i].length<MIN_N?'<i class="text-warning small">n too small</i>':_fmtPct(yByG[i],eligible[i].length))+'</td>'; });
+            var anyTooSmall2=groups.some(function(g,i){return eligible[i].length<MIN_N;});
             if(anyTooSmall2){ html+='<td><i class="text-warning small">n too small</i></td>'; }
             else {
                 var rowVals=[],colVals=[];
-                groups.forEach(function(g){ byG[g].forEach(function(p){ rowVals.push(g); colVals.push(o.fn(p)); }); });
-                html+='<td>'+Stats.fmtP(Stats.chiSquareTest(rowVals,colVals).p)+'</td>';
+                groups.forEach(function(g,i){ eligible[i].forEach(function(p){ rowVals.push(g); colVals.push(o.fn(p)); }); });
+                var ct=Stats.chiSquareTest(rowVals,colVals);
+                html+='<td>'+(ct.minExp<5?'—':Stats.fmtP(ct.p))+'</td>';
             }
         }
         html+='</tr>';
@@ -12486,22 +12543,22 @@ function buildCascade(){
         {label:'+ Beta-blocker',   fn:function(p){return on(p,'ACEi/ARB/ARNI') && on(p,'BB');}},
         {label:'+ MRA',            fn:function(p){return on(p,'ACEi/ARB/ARNI') && on(p,'BB') && on(p,'MRA');}},
         {label:'+ SGLT2i (all 4)', fn:function(p){return on(p,'ACEi/ARB/ARNI') && on(p,'BB') && on(p,'MRA') && on(p,'SGLT2i');}},
-        {label:'Maximum GDMT doses reached',fn:function(p){return _cfMaxDoses(p);}},
-        {label:'LV recovered',     fn:function(p){return p.Recovered_LV==='Yes';}}
+        {label:'Clinic target ever reached',fn:function(p){return _cfMaxDoses(p);}},
+        {label:'LV recovery (entered)',     fn:function(p){return p.Recovered_LV==='Yes';}}
     ];
     var counts = steps.map(function(s){ return hfref.filter(s.fn).length; });
     var total = hfref.length;
     // Cascade visualization — horizontal bars with attrition labels
-    var html='<table style="width:100%;border-collapse:collapse;font-size:0.85rem;">';
+    var html='<table style="width:100%;min-width:440px;border-collapse:collapse;font-size:0.85rem;">';
     counts.forEach(function(c,i){
         var pct=total?100*c/total:0;
-        var attrition = (i>0)?counts[i-1]-c:0;
+        var attrition = (i>0 && i<5)?counts[i-1]-c:0;
         var attritionPct = (i>0 && counts[i-1])?100*attrition/counts[i-1]:0;
         var color = ['#0f3460','#1d6f42','#27ae60','#16a085','#0B2D5B','#1E88E5','#8e44ad'][i%7];
         html+='<tr>';
         html+='<td style="padding:6px 10px;width:30%;font-weight:600;text-align:right;">'+steps[i].label+'</td>';
-        html+='<td style="padding:6px;width:55%;"><div style="background:#eee;border-radius:3px;overflow:hidden;height:24px;"><div style="background:'+color+';width:'+pct+'%;height:100%;color:#fff;padding:0 8px;font-size:0.75rem;display:flex;align-items:center;">'+c+' ('+pct.toFixed(1)+'%)</div></div></td>';
-        html+='<td style="padding:6px 10px;width:15%;font-size:0.75rem;color:#1E88E5;">'+(i>0?'−'+attrition+' ('+attritionPct.toFixed(0)+'% drop)':'')+'</td>';
+        html+='<td style="padding:6px;width:55%;"><div style="background:#eee;border-radius:3px;overflow:hidden;height:24px;"><div style="background:'+color+';background:linear-gradient(to right,'+color+' '+pct+'%,#edf1f6 '+pct+'%);width:100%;height:100%;color:#102d47;padding:0 8px;font-size:0.75rem;display:flex;align-items:center;"><span style="background:#fff;padding:1px 5px;border-radius:3px">'+(total?c+' ('+pct.toFixed(1)+'%)':'—')+'</span></div></div></td>';
+        html+='<td style="padding:6px 10px;width:15%;font-size:0.75rem;color:#1E88E5;">'+(i>=5?'Separate measure':i>0&&counts[i-1]?'−'+attrition+' ('+attritionPct.toFixed(0)+'% drop)':'—')+'</td>';
         html+='</tr>';
     });
     html+='</table>';
@@ -12528,41 +12585,27 @@ function buildCascade(){
                  plugins:{legend:{display:false}}}});
     // Dose-titration ladder
     function classifyDose(p,key){
-        // Returns '≥100%', '50-99%', '<50%', or null (not on med)
-        // Heuristic — read the *_Dose string; presence of "target" or "100%" → ≥100%; "half" → 50-99%; explicit doses in mg/day compared against targets
-        var doseRaw = '';
-        if(key==='ACEi/ARB/ARNI'){
-            if(p._latestMeds && p._latestMeds.onARNI) doseRaw = p.Med_ARNI_Dose||'';
-            else if(p._latestMeds && p._latestMeds.onACEiARB) doseRaw = p.Med_ACEiARB_Dose||'';
-        }
-        else if(key==='BB') doseRaw = p.Med_BB_Dose||'';
-        else if(key==='MRA') doseRaw = p.Med_MRA_Dose||'';
-        else if(key==='SGLT2i') doseRaw = p.Med_SGLT2i_Dose||'';
         if(!on(p,key)) return null;
         var _pct=_cfPillarPct(p,key);
         if(_pct!==null&&_pct!==undefined) return _pct>=100?'≥100%':(_pct>=50?'50-99%':'<50%');
-        var s=String(doseRaw).toLowerCase();
-        if(/target|100\s*%|max|full/.test(s)) return '≥100%';
-        if(/50\s*%|half|titrat|moderate/.test(s)) return '50-99%';
-        if(s) return '<50%'; // some dose recorded but not target — assume sub-50%
-        return '<50%'; // on med but no dose info — most conservative
+        return 'Unknown';
     }
     var pillars=['ACEi/ARB/ARNI','BB','MRA','SGLT2i'];
     var ladderHtml='<table class="table table-sm" style="font-size:0.85rem;">';
-    ladderHtml+='<thead style="background:#0f3460;color:#fff;"><tr><th>Pillar</th><th>n (on med)</th><th>&lt;50% dose</th><th>50–99%</th><th>≥100% target</th></tr></thead><tbody>';
+    ladderHtml+='<thead style="background:#0f3460;color:#fff;"><tr><th>Pillar</th><th>n (on med)</th><th>&lt;50% dose</th><th>50–99%</th><th>≥100% target</th><th>Unknown</th></tr></thead><tbody>';
     pillars.forEach(function(pl){
         var on_n=hfref.filter(function(p){return on(p,pl);}).length;
-        var bins={'<50%':0,'50-99%':0,'≥100%':0};
+        var bins={'<50%':0,'50-99%':0,'≥100%':0,Unknown:0};
         hfref.forEach(function(p){ var c=classifyDose(p,pl); if(c) bins[c]++; });
         function cell(n){
             if(on_n===0) return '—';
             var pct=100*n/on_n;
             return n+' ('+pct.toFixed(0)+'%)';
         }
-        ladderHtml+='<tr><td><b>'+pl+'</b></td><td>'+on_n+'</td><td style="color:#dc3545;">'+cell(bins['<50%'])+'</td><td style="color:#ffc107;">'+cell(bins['50-99%'])+'</td><td style="color:#28a745;">'+cell(bins['≥100%'])+'</td></tr>';
+        ladderHtml+='<tr><td><b>'+pl+'</b></td><td>'+on_n+'</td><td style="color:#dc3545;">'+cell(bins['<50%'])+'</td><td style="color:#ffc107;">'+cell(bins['50-99%'])+'</td><td style="color:#28a745;">'+cell(bins['≥100%'])+'</td><td>'+cell(bins.Unknown)+'</td></tr>';
     });
     ladderHtml+='</tbody></table>';
-    ladderHtml+='<div class="small text-muted">Dose level = recorded daily dose ÷ ESC target daily dose, from the latest record with medications. Records without a readable dose fall back to text patterns.</div>';
+    ladderHtml+='<div class="small text-muted">Dose level = recorded daily dose ÷ ESC target daily dose, from the latest record with medications. Unreadable doses are unknown. The clinic completion rule separately accepts any beta-blocker dose.</div>';
     document.getElementById('doseLadderBody').innerHTML = ladderHtml;
 }
 
@@ -12578,6 +12621,10 @@ function buildLongitudinal(){
             var visits = visMap[p.id]||[];
             visits.forEach(function(vd, idx){
                 var raw = vd[v];
+                if(v==='V_BP_Sys'||v==='V_BP_Dia'){
+                    var pair=String(vd.V_BP||'').match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+                    if(pair) raw=pair[v==='V_BP_Sys'?1:2];
+                }
                 var num = (v==='V_NYHA') ? _nyhaToNum(raw) : parseFloat(raw);
                 if(_isFiniteNum(num)){
                     if(!byGroup[g][idx]) byGroup[g][idx]=[];
@@ -12592,7 +12639,7 @@ function buildLongitudinal(){
             var means=[], lower=[], upper=[];
             byGroup[g].forEach(function(arr, i){
                 var m=Stats.mean(arr), se=Stats.se(arr);
-                means.push({x:i+1, y:m||null});
+                means.push({x:i+1, y:m, n:arr.length});
                 if(m!==null && se!==null){
                     lower.push({x:i+1, y:m-1.96*se});
                     upper.push({x:i+1, y:m+1.96*se});
@@ -12609,7 +12656,7 @@ function buildLongitudinal(){
             options:{responsive:true,maintainAspectRatio:false,
                 scales:{x:{type:'linear',title:{display:true,text:'Visit number'},min:1,ticks:{stepSize:1}},
                         y:{title:{display:true,text:labelMap[v]||v}}},
-                plugins:{legend:{position:'bottom'}}}});
+                plugins:{legend:{position:'bottom'},tooltip:{callbacks:{afterLabel:function(c){return 'Contributors: '+c.raw.n;}}}}}});
         // KCCQ Change distribution
         buildKCCQChange(visMap);
     });
@@ -12621,20 +12668,20 @@ function buildKCCQChange(visMap){
     var deltas=[];
     d.forEach(function(p){
         var visits=visMap[p.id]||[]; if(visits.length<2) return;
-        var first=null,last=null;
-        visits.forEach(function(v){ var k=parseFloat(v.V_KCCQ); if(_isFiniteNum(k)){ if(first===null) first=k; last=k; } });
-        if(first!==null && last!==null && first!==last) deltas.push(last-first);
+        var scores=HFMeasures.series(visits,'V_KCCQ',CF.todayIso()).map(x=>({d:x.day,k:x.num}));
+        if(scores.length>1 && scores[0].d<scores[scores.length-1].d)
+            deltas.push(scores[scores.length-1].k-scores[0].k);
     });
-    if(deltas.length===0){ document.getElementById('kccqChangeStats').innerHTML='<i class="text-muted">No KCCQ pairs available.</i>'; return; }
+    if(deltas.length===0){ if(window._kccqChangeChart){window._kccqChangeChart.destroy();window._kccqChangeChart=null;} document.getElementById('kccqChangeStats').innerHTML='<i class="text-muted">No KCCQ pairs available.</i>'; return; }
     // Histogram bins: <-20, -20 to -10, -10 to -5, -5 to 0, 0, 0 to 5, 5 to 10, 10 to 20, >20
     var bins={'<-20':0,'-20 to -10':0,'-10 to -5':0,'-5 to 0':0,'0 to 5':0,'5 to 10':0,'10 to 20':0,'>20':0};
     deltas.forEach(function(v){
         if(v<-20) bins['<-20']++;
         else if(v<-10) bins['-20 to -10']++;
-        else if(v<-5) bins['-10 to -5']++;
+        else if(v<=-5) bins['-10 to -5']++;
         else if(v<0) bins['-5 to 0']++;
-        else if(v<=5) bins['0 to 5']++;
-        else if(v<=10) bins['5 to 10']++;
+        else if(v<5) bins['0 to 5']++;
+        else if(v<10) bins['5 to 10']++;
         else if(v<=20) bins['10 to 20']++;
         else bins['>20']++;
     });
@@ -12670,16 +12717,21 @@ function buildQuality(){
     var n=hfref.length;
     // Calculate our rates
     function rate(fn){ return n? 100*hfref.filter(fn).length/n : 0; }
+    if(!n){
+        if(window._benchChart){window._benchChart.destroy();window._benchChart=null;}
+        document.getElementById('benchTable').innerHTML='No eligible patients';
+        buildFunnelPlot();buildComorbHeatmap();return;
+    }
     var ours = {
         'ACEi/ARB/ARNI': rate(function(p){var m=p._latestMeds||{}; return m.onARNI||m.onACEiARB;}),
         'Beta-blocker':  rate(function(p){return (p._latestMeds||{}).onBB;}),
         'MRA':           rate(function(p){return (p._latestMeds||{}).onMRA;}),
         'SGLT2i':        rate(function(p){return (p._latestMeds||{}).onSGLT2i;}),
         'Quadruple GDMT':rate(function(p){return _cfQuad(p);}),
-        'Max GDMT doses':rate(function(p){return p.Max_GDMT==='Yes';})
+        'Clinic target ever':rate(function(p){return p.Max_GDMT==='Yes';})
     };
-    // Published benchmarks (Get-With-The-Guidelines HF / ESC quality indicators 2023)
-    var bench = {'ACEi/ARB/ARNI':95,'Beta-blocker':95,'MRA':80,'SGLT2i':75,'Quadruple GDMT':60,'Max GDMT doses':50};
+    // Retained historical reference values, not validated clinical targets.
+    var bench = {'ACEi/ARB/ARNI':95,'Beta-blocker':95,'MRA':80,'SGLT2i':75,'Quadruple GDMT':60,'Clinic target ever':50};
     var labels=Object.keys(ours);
     if(window._benchChart) window._benchChart.destroy();
     var ctx=document.getElementById('benchChart');
@@ -12698,7 +12750,7 @@ function buildQuality(){
         var ci=Stats.wilsonCI(success,n);
         tbl+='<tr><td>'+k+'</td><td>'+our.toFixed(1)+'% ('+(ci[0]*100).toFixed(1)+'–'+(ci[1]*100).toFixed(1)+')</td><td>'+b+'%</td><td style="color:'+(gap<0?'#dc3545':'#27ae60')+';font-weight:600;">'+(gap>=0?'+':'')+gap.toFixed(1)+' pp</td></tr>';
     });
-    tbl+='</tbody></table><div class="small text-muted">Benchmarks: Get-With-The-Guidelines-Heart Failure quality measures; ESC HF 2023 quality indicators. "pp" = percentage points.</div>';
+    tbl+='</tbody></table><div class="small text-muted">Illustrative reference values only. "pp" = percentage points.</div>';
     document.getElementById('benchTable').innerHTML = tbl;
     // Physician funnel plot
     buildFunnelPlot();
@@ -12707,13 +12759,15 @@ function buildQuality(){
 }
 
 function buildFunnelPlot(){
-    var d=allPatientsData;
-    var byDoc={};
+    var d=allPatientsData.filter(p=>_cfIsHFrEF(p)&&String(p.Doctor_Name||'').trim());
+    var byDoc=Object.create(null);
     d.forEach(function(p){ var doc=p.Doctor_Name||'(Unassigned)'; if(!byDoc[doc])byDoc[doc]={n:0,success:0}; byDoc[doc].n++; if(_cfQuad(p))byDoc[doc].success++; });
     var allDocs=Object.keys(byDoc);
     // Need min 5 patients per physician to plot
     var docs=allDocs.filter(function(k){return byDoc[k].n>=5;});
-    if(docs.length===0){ document.getElementById('funnelChart').getContext('2d').clearRect(0,0,500,300); return; }
+    var info=document.getElementById('hfFunnelNote');
+    if(info)info.textContent=docs.length?'':'No physician with five eligible records.';
+    if(docs.length===0){ if(window._funnelChart){window._funnelChart.destroy();window._funnelChart=null;} document.getElementById('funnelChart').getContext('2d').clearRect(0,0,500,300); return; }
     var totalN=docs.reduce(function(s,k){return s+byDoc[k].n;},0);
     var totalS=docs.reduce(function(s,k){return s+byDoc[k].success;},0);
     var pBar=totalS/totalN;
@@ -12785,7 +12839,7 @@ function buildSpecial(){
     var imp=d.filter(function(p){return (p.Hemo_Support_Type||'').indexOf('Impella')>=0;}).length;
     var vae=d.filter(function(p){return (p.Hemo_Support_Type||'').indexOf('VA-ECMO')>=0;}).length;
     var html='<table class="table table-sm" style="font-size:0.85rem;background:#fff;"><thead style="background:#0f3460;color:#fff;"><tr><th>Support type</th><th>n</th><th>% of cohort</th></tr></thead><tbody>';
-    function row(l,sub){ html+='<tr><td>'+l+'</td><td>'+sub+'</td><td>'+_fmtPct(sub,n).split(' ')[1]+'</td></tr>'; }
+    function row(l,sub){ html+='<tr><td>'+l+'</td><td>'+sub+'</td><td>'+(n?(100*sub/n).toFixed(1)+'%':'—')+'</td></tr>'; }
     row('Any inotrope',inotrope);
     row('Any MCS',mcs);
     row('IABP',iabp);
@@ -12804,10 +12858,10 @@ function buildSpecial(){
     var ih = '<table class="table table-sm" style="font-size:0.85rem;background:#fff;">';
     ih+='<tr><td>Cohort size</td><td><b>'+n+'</b></td></tr>';
     ih+='<tr><td>Iron studies done (screened)</td><td><b>'+_fmtPct(screened.length,n)+'</b></td></tr>';
-    ih+='<tr><td>Iron-deficient among screened (ESC criteria)</td><td><b>'+(screened.length?_fmtPct(idef.length,screened.length):'—')+'</b></td></tr>';
-    ih+='<tr><td>On iron therapy among deficient</td><td><b>'+(idef.length?_fmtPct(treated.length,idef.length):'—')+'</b></td></tr>';
+    ih+='<tr><td>Iron-deficient among screened (registry definition)</td><td><b>'+(screened.length?_fmtPct(idef.length,screened.length):'—')+'</b></td></tr>';
+    ih+='<tr><td>IV iron ever listed among deficient</td><td><b>'+(idef.length?_fmtPct(treated.length,idef.length):'—')+'</b></td></tr>';
     ih+='</table>';
-    ih+='<div class="small text-muted">Criteria: ferritin &lt;100 µg/L OR (100-300 + TSAT &lt;20%) OR TSAT &lt;20% alone. Treated = IV iron (Ferinject or Ferrosac) recorded in any admission or visit medication list.</div>';
+    ih+='<div class="small text-muted">Criteria: ferritin &lt;100 µg/L OR (100-300 + TSAT &lt;20%) OR TSAT &lt;20% alone. IV iron requires a positive medication entry. A listing alone does not confirm administration.</div>';
     document.getElementById('ironBody').innerHTML = ih;
 
     // Echo by phenotype
@@ -12820,7 +12874,7 @@ function buildSpecial(){
         eh+='<tr><td>'+ev.l+'</td>';
         var gv=groups.map(function(g){ return d.filter(function(p){return _hfPheno(p)===g;}).map(function(p){return parseFloat(p[ev.k]);}); });
         groups.forEach(function(g,i){ eh+='<td>'+_fmtIQR(gv[i])+'</td>'; });
-        var anyTooSmall=groups.some(function(g){return d.filter(function(p){return _hfPheno(p)===g;}).length<10;});
+        var anyTooSmall=gv.some(function(vals){return vals.filter(Number.isFinite).length<10;});
         eh+='<td>'+(anyTooSmall?'<i class="text-warning small">n too small</i>':Stats.fmtP(Stats.kruskalWallis(gv).p))+'</td></tr>';
     });
     // LGE prevalence
@@ -12836,7 +12890,7 @@ function buildSpecial(){
     document.getElementById('echoPhenoBody').innerHTML = eh;
 
     // Cumulative enrollment
-    var months={}; d.forEach(function(p){ if(!p.timestamp)return; var m=p.timestamp.substring(0,7); months[m]=(months[m]||0)+1; });
+    var months={}; d.forEach(function(p){ if(!CF.iso(p.timestamp))return; var m=CF.iso(p.timestamp).substring(0,7); months[m]=(months[m]||0)+1; });
     var sorted=Object.keys(months).sort();
     var cumul=[],running=0;
     sorted.forEach(function(m){ running+=months[m]; cumul.push(running); });
@@ -16718,7 +16772,6 @@ var CF = (function () {
     }
     var adm = indexAdmDate(p, visits);
     var dis = iso(p.Admission_Discharge_Date) || adm;
-    var enrol = (iso(p.Admission_Date) || iso(p.Admission_Discharge_Date)) ? (iso(p.timestamp) || adm) : adm;
     // Update 30: an index admission without its own dates is ignored for labs, vitals and NYHA (and for
     // medicines, see medSnapshots). LVEF and the ECG are still used for the HF type and device checks.
     var admL = iso(p.Admission_Date) || iso(p.Admission_Discharge_Date) || '';
@@ -16747,7 +16800,7 @@ var CF = (function () {
     add('Weight', admL, p.Weight, 'Admission');
     add('SBP', admL, pairPart(p.BP, 0), 'Admission');
     add('HR', admL, p.Pulse, 'Admission');
-    add('EF', enrol, p.EF_Diagnosis, 'At diagnosis');
+    if (!num(p.Echo_EF) && !num(p.CMR_LVEF)) add('EF', adm, p.EF_Diagnosis, 'Diagnosis EF (baseline date proxy)');
     add('EF', adm, p.Echo_EF, 'Admission echo');
     add('EF', adm, p.CMR_LVEF, 'CMR');
     add('NYHA', admL, { I: 1, II: 2, III: 3, IV: 4 }[s(p.NYHA)] || null, 'Admission');
@@ -16761,6 +16814,8 @@ var CF = (function () {
       add('NTproBNP', d, a.Lab_BNP, src); add('NTproBNP', dd, a.Lab_BNP_Disch, src);
       add('Hb', d, a.Lab_Hb, src); add('Ferritin', d, a.Lab_Ferritin, src); add('TSAT', d, a.Lab_TrSats, src);
       add('Weight', d, a.Weight, src); add('EF', d, a.Echo_EF, src);
+      add('EF', d, a.CMR_LVEF, src + ' CMR');
+      add('NYHA', d, { I: 1, II: 2, III: 3, IV: 4 }[s(a.NYHA)] || null, src);
     });
     (visits || []).forEach(function (v) {
       var d = iso(v.visitDate), src = v.visitType || 'Visit';
@@ -17734,7 +17789,7 @@ var CF = (function () {
     A = A || analyse(p, []);
     var ef = (A.S.EF || []).filter(function (o) { return o.value != null; }).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     if (!ef.length) return { baseline: null, latest: null, hfref: false, improved: false, followUp: false };
-    var b = ef[0], later = ef.slice(1).filter(function (o) { return o.date > b.date || o !== b; });
+    var b = ef[0], later = ef.slice(1).filter(function (o) { return b.date && o.date > b.date; });
     var best = later.length ? later.reduce(function (m, o) { return o.value > m.value ? o : m; }, later[0]) : null;
     var improved = b.value <= 40 && later.some(function (o) { return o.value > 40 && o.value - b.value >= 10; });
     return { baseline: b, latest: ef[ef.length - 1], best: best, hfref: b.value <= 40, improved: improved, followUp: later.length > 0 };
@@ -17744,14 +17799,38 @@ var CF = (function () {
     var has = !!(snapshotFrom(p, 'A_') || legacySnapshot(p)) || ['Lab_K', 'Lab_Creat', 'Lab_eGFR', 'Lab_BNP', 'Lab_Hb', 'Admission_Reason'].some(function (k) { return s(p[k]); });
     return has && !iso(p.Admission_Date) && !iso(p.Admission_Discharge_Date);
   }
+  // End-of-day reconstruction for analytic exports. No future discharge lists.
+  function historicalGDMT(p, visits, day) {
+    if (!day) return null;
+    var vs=(visits||[]).filter(function(v){var d=visitIso(v);return d && d<=day;})
+      .sort(function(a,b){return visitIso(b).localeCompare(visitIso(a));});
+    var base=iso(p.Admission_Discharge_Date)||iso(p.Admission_Date);
+    var q=base && base>day ? {} : Object.assign({},p);
+    q.Extra_Admissions=JSON.stringify(parseExtraAdmissions(p).filter(function(a){
+      var d=iso(a.dischargeDate)||iso(a.date);return d && d<=day;
+    }));
+    var H=medHistory(q,vs), S=series(q,vs);
+    Object.keys(S).forEach(function(k){S[k]=S[k].filter(function(o){return o.date<=day;});});
+    var A={hist:H,S:S,profile:profile(q,vs,H,S),visits:vs,vital:vitalStatus(q,vs)};
+    A.tctx=targetCtx(A);
+    return {p:q,A:A};
+  }
+  function analyticFirstTarget(p,visits,upto) {
+    var dates=Object.create(null);
+    function add(d,label){if(d && (!upto || d<=upto))dates[d]=label;}
+    add(iso(p.Admission_Discharge_Date)||iso(p.Admission_Date),'Index admission');
+    parseExtraAdmissions(p).forEach(function(a,i){add(iso(a.dischargeDate)||iso(a.date),'Admission '+(i+2));});
+    (visits||[]).forEach(function(v){add(visitIso(v),v.visitType||'Visit');});
+    var days=Object.keys(dates).sort();
+    for (var i=0;i<days.length;i++){
+      var x=historicalGDMT(p,visits,days[i]);
+      var goal=gdmtTarget(x.p,x.A.visits,x.A);
+      if(goal.group && goal.reached)return {reached:true,date:days[i],source:dates[days[i]]};
+    }
+    return {reached:false,date:'',source:''};
+  }
   function gdmtEverReached(p, visits, upto) {
-    var vs = (visits || []).filter(function (v) { var d = visitIso(v); return d && (!upto || d <= upto); })
-      .sort(function (a, b) { var x = visitIso(a), y = visitIso(b); return x < y ? -1 : x > y ? 1 : 0; });
-    function ok(sub) { try { var A = analyse(p, sub), g = gdmtTarget(p, sub, A); return !!(g.group && g.reached); } catch (e) { return false; } }
-    var admD = iso(p.Admission_Discharge_Date) || iso(p.Admission_Date) || '';
-    if ((!upto || !admD || admD <= upto) && ok([])) return { reached: true, date: admD, source: 'Index admission' };
-    for (var i = 0; i < vs.length; i++) if (ok(vs.slice(0, i + 1))) return { reached: true, date: visitIso(vs[i]), source: (vs[i].visitType || 'Visit') };
-    return { reached: false, date: '', source: '' };
+    return analyticFirstTarget(p,visits,upto);
   }
 
   return {
@@ -17759,6 +17838,7 @@ var CF = (function () {
     s: s, num: num, iso: iso, todayIso: todayIso, addDays: addDays, daysBetween: daysBetween, fmt: fmt, esc: esc,
     baseKey: baseKey, drugLabel: drugLabel, parseDose: parseDose, isIVDose: isIVDose, freqFromPreset: freqFromPreset, plausibility: plausibility,
     readDrug: readDrug, doseText: doseText, pctTarget: pctTarget, gdmtTarget: gdmtTarget, gdmtEverReached: gdmtEverReached, undatedAdmission: undatedAdmission, echoAfterTarget: echoAfterTarget, vaccineStatus: vaccineStatus, lastEcho: lastEcho, lastRefill: lastRefill, deviceInfo: deviceInfo, pendingVaccines: pendingVaccines, efImprovement: efImprovement, ivIronEvents: ivIronEvents, pendingInvestigations: pendingInvestigations, INVEST: INVEST, targetFor: targetFor, targetCtx: targetCtx, TARGET_REF: TARGET_REF, TARGET_PEF: TARGET_PEF, presetsFor: presetsFor, nextPreset: nextPreset,
+    historicalGDMT: historicalGDMT, analyticFirstTarget: analyticFirstTarget,
     medSnapshots: medSnapshots, medHistory: medHistory, onClass: onClass, onPillar: onPillar,
     series: series, last: last, profile: profile, vitalStatus: vitalStatus, followUpStatus: followUpStatus,
     labSuggestions: labSuggestions, medSuggestions: medSuggestions, medReview: medReview, fastingAdvice: fastingAdvice, smokingStatus: smokingStatus, kccqStatus: kccqStatus, walkStatus: walkStatus, ironDose: ironDose, IRON: IRON, REVIEW: REVIEW, deviceSuggestions: deviceSuggestions, latestECG: latestECG, currentDevice: currentDevice, omtSince: omtSince, DEVICE: DEVICE, glp1Plan: glp1Plan,
@@ -19751,6 +19831,159 @@ CFUI.install();
 
 </script>
 <script id="cf-analytics">
+// Aggregate-only views. They read the existing in-memory records without writing
+// fields, persisting cohort decisions, or opening an additional database session.
+var HFMeasures = (function(){
+  'use strict';
+  const names=['RAS','BB','MRA','SGLT2'];
+  function date(v){
+    const day=CF.iso(v);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
+    const t=new Date(day+'T00:00:00Z');
+    return !isNaN(t) && t.toISOString().slice(0,10)===day ? day : '';
+  }
+  function episodes(p){
+    const list=[];
+    function append(a,idx){
+      const start=date(idx?a.Admission_Date:a.date), dis=date(idx?a.Admission_Discharge_Date:a.dischargeDate);
+      const cause=String(a.Admission_HF_Related||'').trim(), flag=CF.yes(a.HF_Readmission);
+      list.push({idx,start,dis,d:start||dis,hf:cause==='HF related'||(!cause&&flag),cause,flag,
+        transfer:CF.yes(a.Transfer_Other), died:/in-hospital/i.test(a.Mortality||''),
+        band:CF.READMIT_BANDS.includes(a.HF_Readmission_Interval)?a.HF_Readmission_Interval:''});
+    }
+    if(p.Admission_Date||p.Admission_Discharge_Date||CF.undatedAdmission(p)||String(p.Admission_Reason||'').trim()||CF.yes(p.HF_Readmission))append(p,true);
+    CF.parseExtraAdmissions(p).forEach(a=>{if(a&&typeof a==='object')append(a,false);});
+    return list.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'));
+  }
+  function events(p){
+    const list=episodes(p), out=[];
+    list.forEach((a,i)=>{
+      const prev=list[i-1];
+      if(!a.hf||!a.start||(!a.flag&&!(prev&&prev.dis)))return;
+      const known=prev&&prev.dis;
+      const valid=known&&a.start>=prev.dis&&(!prev.start||prev.start<=prev.dis);
+      out.push({date:a.start,band:known?(valid?CF.readmitBand(prev.dis,a.start):''):a.band});
+    });
+    return out;
+  }
+  function status(p,visits){
+    const a=CF.vitalStatus(p,visits);
+    CF.parseExtraAdmissions(p).forEach(r=>{
+      if(r&&(/in-hospital|out-of-hospital|dead|died|deceased/i.test(r.Mortality||'')||r.Vital_Status==='Died')){
+        a.dead=true;
+        a.date=a.date||date(r.Death_Date);
+        a.place=a.place||r.Mortality;
+        a.cause=a.cause||r.Death_Cause;
+      }
+    });
+    return a;
+  }
+  function ratio(a,b){return b?a+'/'+b+' ('+(a*100/b).toFixed(1)+'%)':'—';}
+  function lastContact(p,visits,asOf){
+    const dates=visits.map(v=>date(v.visitDate)).concat(episodes(p).flatMap(a=>[a.start,a.dis]));
+    return dates.filter(d=>d&&d<=asOf).sort().pop()||'';
+  }
+  // Separate from the lifetime event counters. One qualifying index per patient.
+  function outcome(p,visits,A,asOf){
+    const all=episodes(p), death=A.vital.dead?date(A.vital.date):'';
+    const ix=all.find(a=>a.hf&&a.start&&a.dis&&a.start<=a.dis&&a.dis<=asOf&&!a.died&&!a.transfer&&
+      (!death||a.dis<death));
+    if(!ix)return null;
+    const last=lastContact(p,visits,asOf);
+    return [30,90].map(days=>{
+      const until=CF.addDays(ix.dis,days);
+      if(until>asOf)return 'pending';
+      const returns=all.filter(a=>a!==ix&&a.start>ix.dis&&a.start<=until&&(!death||a.start<=death));
+      if(returns.some(a=>a.hf))return 'event';
+      if(death&&death<=until)return 'death';
+      if(A.vital.dead&&!death || all.some(a=>a!==ix&&(!a.start||a.start===ix.dis||
+        (a.start<ix.dis&&a.dis>ix.dis)))||returns.some(a=>!a.cause))return 'unknown';
+      return last>=until||(death>until&&death<=asOf)?'observed':'unknown';
+    });
+  }
+  function series(vs,key,asOf){
+    const byDay=new Map();
+    for(const v of vs){
+      const day=date(key==='V_KCCQ'?v.V_KCCQ_Date:'')||date(v.visitDate);
+      const raw=String(v[key]??'').trim();
+      const num=key==='V_NYHA'?_nyhaToNum(raw):raw?Number(raw):null;
+      if(!day||day>asOf||!Number.isFinite(num)||num<0||num>100||key==='V_Echo_EF'&&num===0)continue;
+      if(byDay.has(day)&&byDay.get(day)!==num)byDay.set(day,null);
+      else byDay.set(day,num);
+    }
+    return Array.from(byDay,([day,num])=>({day,num})).filter(x=>x.num!==null).sort((a,b)=>a.day.localeCompare(b.day));
+  }
+  function pairs(vs,key,asOf){
+    const points=series(vs,key,asOf);
+    if(!points.length)return null;
+    const base=points[0];
+    return [90,180,365].map(target=>{
+      const gap=x=>Math.abs(CF.daysBetween(base.day,x.day)-target);
+      const hit=points.slice(1).filter(x=>gap(x)<=30).sort((a,b)=>gap(a)-gap(b))[0];
+      return hit?{baseline:base.num,follow:hit.num,delta:hit.num-base.num}:null;
+    });
+  }
+  function summarise(recs,asOf=CF.todayIso()){
+    const reduced=recs.filter(r=>r.A&&!r.A.vital.dead&&r.A.profile.esc2026==='HFrEF');
+    const meds=names.map((key,i)=>{
+      const p=reduced.map(r=>(r.pillars||[]).find(v=>v.key===key)).filter(Boolean);
+      const count=fn=>p.filter(fn).length;
+      return [['ACEi / ARB / ARNI','Beta-blocker','MRA','SGLT2i'][i],ratio(count(x=>x.on),reduced.length),
+        count(x=>x.on&&x.pct!=null&&x.pct>=100),count(x=>x.on&&x.pct!=null&&x.pct<100),
+        count(x=>x.on&&x.pct==null),count(x=>!x.on&&x.reason),count(x=>!x.on&&!x.reason)];
+    });
+    const cohort=recs.map(r=>outcome(r.p,r.visits,r.A,asOf)).filter(Boolean);
+    const returns=[30,90].map((days,i)=>{
+      const count=k=>cohort.filter(x=>x[i]===k).length, n=count('event');
+      return [days+' days',ratio(n,n+count('observed')),count('observed'),count('pending'),count('unknown'),count('death')];
+    });
+    const longitudinal=[];
+    for(const [key,label] of [['V_Echo_EF','Echo EF (%)'],['V_NYHA','NYHA (I–IV)'],['V_KCCQ','KCCQ']]){
+      const groups=recs.map(r=>pairs(r.visits,key,asOf)).filter(Boolean);
+      [3,6,12].forEach((m,i)=>{
+        const q=groups.map(t=>t[i]).filter(Boolean);
+        const median=k=>q.length?Stats.fmtN(Stats.median(q.map(t=>t[k]))):'—';
+        longitudinal.push([label,m+' mo',q.length+'/'+groups.length,median('baseline'),median('follow'),median('delta')]);
+      });
+    }
+    const n=recs.length, count=fn=>recs.filter(fn).length;
+    const dead=count(r=>r.A.vital.dead);
+    const base=recs.filter(r=>CF.efImprovement(r.p,r.A).hfref);
+    const visits=recs.flatMap(r=>r.visits), stays=recs.flatMap(r=>episodes(r.p));
+    const quality=[
+      ['No measured LVEF in the timeline',count(r=>!(r.A.S.EF||[]).some(o=>!/^Diagnosis EF/.test(o.source))),n],
+      ['HF group inferred from stored type alone',count(r=>r.A.profile.esc2026&&r.A.profile.ef==null),n],
+      ['No dated medication list in current HFrEF',reduced.filter(r=>!r.A.hist.latest).length,reduced.length],
+      ['No later EF after baseline EF ≤40%',base.filter(r=>!CF.efImprovement(r.p,r.A).followUp).length,base.length],
+      ['No valid visit date',visits.filter(v=>!date(v.visitDate)).length,visits.length],
+      ['Incomplete admission dates',stays.filter(a=>!a.start||!a.dis).length,stays.length],
+      ['Discharge before admission',stays.filter(a=>a.start&&a.dis&&a.dis<a.start).length,stays.length],
+      ['Missing admission cause',stays.filter(a=>!a.cause).length,stays.length],
+      ['Death without date',count(r=>r.A.vital.dead&&!date(r.A.vital.date)),dead]
+    ].map(([name,x,y])=>[name,ratio(x,y)]);
+    return [
+      {id:'hfDataReview',title:'Record completeness',head:['Review item','Affected / assessed'],rows:quality,
+       note:'Each row uses the relevant patients, visits or stays. A dash means no applicable records. A missing date can reflect an ongoing admission.'},
+      {id:'hfPillarReview',title:'Dose and treatment gaps',head:['Pillar','On treatment','≥100%','Below target','Dose unknown','Off · reason recorded','Off · no reason'],rows:meds,
+       note:'Living patients in the current reduced-EF group. Each dose column counts treated patients. A recorded reason does not confirm a contraindication. The separate clinic composite accepts any beta-blocker dose.'},
+      {id:'hfReturnReview',title:'HF returns after discharge',head:['Window','Return / assessed','No recorded return','Pending','Uncertain','Death first'],rows:returns,
+       note:cohort.length+' patients with a dated non-transfer HF discharge and no recorded death by discharge. First qualifying stay per patient. Days 1–30 or 1–90, including planned returns. Only elapsed windows with a return or a contact through the cutoff enter the fraction. Same-day ambiguity, incomplete observation and death before a return are reported separately. Descriptive registry results only.'},
+      {id:'hfVisitReview',title:'Paired visit change',head:['Measure','Window','Pairs / baseline','Baseline','Follow-up','Change'],rows:longitudinal,
+       note:'Medians within pairs. Each measure starts at its first valid visit value. The closest reading within 30 days either side of day 90, 180 or 365 is used. Change is the median of individual differences. Conflicting same-day scores are excluded.'}
+    ];
+  }
+  function render(blocks){
+    for(const block of blocks){
+      const host=document.getElementById(block.id); if(!host)continue;
+      const cells=(arr,tag)=>arr.map(value=>'<'+tag+'>'+CF.esc(String(value))+'</'+tag+'>').join('');
+      host.innerHTML='<h3>'+CF.esc(block.title)+(block.head.length>2?'<span class="hf-wide-note">Swipe the table for more columns →</span>':'')+'</h3><div class="hf-table-scroll" tabindex="0"><table><thead><tr>'+
+        cells(block.head,'th')+'</tr></thead><tbody>'+block.rows.map(row=>'<tr>'+cells(row,'td')+'</tr>').join('')+
+        '</tbody></table></div><p>'+CF.esc(block.note)+'</p>';
+    }
+  }
+  return {episodes,events,status,lastContact,series,pairs,outcome,summarise,render};
+})();
+
 /* =====================================================================
    HF Registry · analytics corrections and additions
    - one bulk visit read instead of one request per patient
@@ -19765,7 +19998,7 @@ CFUI.install();
       'NDC_Diagnosis', 'NDC_Pharmacist', 'NDC_Weight', 'NDC_SodiumFluid', 'NDC_WarningSigns', 'NDC_Handout', 'NDC_KCCQ', 'NDC_FollowUp', 'NDC_Labs', 'NDC_Caregiver', 'NDC_Nurse', 'NDC_Date', 'ABO_Group'].forEach(function (f) { if (ALL_PATIENT_FIELDS.indexOf(f) < 0) ALL_PATIENT_FIELDS.push(f); });
   }
 
-  // ---- computed helpers used by the patched analytics code ----
+  // ---- Analytics helpers ----
   // Update 37: one HFrEF population for every GDMT count: living patients with latest LVEF <50% (ESC 2026)
   window._cfIsHFrEF = function (p) { return !!(p && p._cf && p._cf.profile.esc2026 === 'HFrEF' && !p._cf.vital.dead); };
   window._cfQuad = function (p) {
@@ -19782,31 +20015,19 @@ CFUI.install();
     var k = { 'ACEi/ARB/ARNI': 'RAS', BB: 'BB', MRA: 'MRA', SGLT2i: 'SGLT2' }[key];
     var x = p._cfPillars.filter(function (y) { return y.key === k; })[0];
     if (!x || !x.on) return undefined;
-    return x.pct == null ? 100 : x.pct;
+    return x.pct == null ? null : x.pct;
   };
-  // HF readmissions: admissions flagged as HF readmission, or HF-related admissions after a recorded discharge.
-  // Interval as recorded, otherwise worked out from the previous discharge date ('' = unknown).
-  window._cfReadmissions = function (p) {
-    var adm = [];
-    if (CF.iso(p.Admission_Date)) adm.push({ d: CF.iso(p.Admission_Date), dis: CF.iso(p.Admission_Discharge_Date), hf: (p.Admission_HF_Related || 'HF related') === 'HF related', flag: CF.yes(p.HF_Readmission), band: p.HF_Readmission_Interval || '' });
-    CF.parseExtraAdmissions(p).forEach(function (a) { if (CF.iso(a.date)) adm.push({ d: CF.iso(a.date), dis: CF.iso(a.dischargeDate), hf: (a.Admission_HF_Related || 'HF related') === 'HF related', flag: a.HF_Readmission === 'Yes', band: a.HF_Readmission_Interval || '' }); });
-    adm.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
-    var out = [];
-    adm.forEach(function (a, i) {
-      var prev = i > 0 ? adm[i - 1] : null;
-      if (!(a.flag || (a.hf && prev && prev.dis))) return;
-      var band = CF.READMIT_BANDS.indexOf(a.band) >= 0 ? a.band : (prev && prev.dis ? CF.readmitBand(prev.dis, a.d) : '');
-      out.push({ date: a.d, band: band });
-    });
-    return out;
-  };
+  // Use the same dated events as the patient-level reports.
+  window._cfReadmissions = HFMeasures.events;
   window._cfLatestNYHA = function (p) {
     var n = p && p._cf ? CF.last(p._cf.S, 'NYHA') : null;
     return n ? ['', 'I', 'II', 'III', 'IV'][n.value] : (p ? p.NYHA : '');
   };
   window._cfIronTreated = function (p) {
-    if (p && p._cf && (p._cf.hist.drugs.Ferinject || p._cf.hist.drugs.Ferrosac)) return true;
-    return /ferinject|ferric carboxymaltose|venofer|monofer|ferrosac|ferosac|iron sucrose/i.test([p.Med_Others, p.Notes, p.Lab_Others].join(' '));
+    return !!(p && p._cf && ['Ferinject','Ferrosac'].some(function(k){
+      var h=p._cf.hist.drugs[k];
+      return h && h.points.some(function(pt){return pt.state==='on' && !pt.inferred;});
+    }));
   };
   window._cfDeathTime = function (p, t0) {
     var dd = p && p._cf && p._cf.vital.date;
@@ -19850,13 +20071,13 @@ CFUI.install();
   // ---- faster analytics loading: one visit read for the whole registry ----
   function limitedPerPatient(ids) {
     var out = {}, queue = ids.slice(), active = 0;
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve,reject) {
       function pump() {
         if (!queue.length && !active) return resolve(out);
         while (active < 6 && queue.length) {
           (function (id) {
             active++;
-            _loadRegistryVisitInfo(id, false).then(function (info) { out[id] = info; }, function () { out[id] = { latest: null, all: [] }; })
+            _loadRegistryVisitInfo(id, true).then(function (info) { out[id] = info; }, function () { queue.length=0; reject(new Error('Visit history incomplete')); })
               .then(function () { active--; pump(); });
           })(queue.shift());
         }
@@ -19876,35 +20097,40 @@ CFUI.install();
     };
   }
   window.cfMedFlags = cfMedFlags;
+  let generation=0;
   window.loadAnalytics = function () {
+    const token=++generation;
+    document.getElementById('analyticsSpinner').textContent='Loading analytics…';
+    document.getElementById('analyticsUpdateTime').textContent='';
     if (typeof _paperTabBuilt !== 'undefined') _paperTabBuilt = {};
     document.getElementById('analyticsSpinner').style.display = 'block';
     document.getElementById('analyticsBody').style.display = 'none';
-    db.collection('patients').get().then(function (snap) {
-      allPatientsData = [];
-      snap.forEach(function (doc) { allPatientsData.push(Object.assign({ id: doc.id }, doc.data())); });
+    return db.collection('patients').get().then(function (snap) {
+      if(token!==generation)return;
+      const patients=[];
+      snap.forEach(function (doc) { patients.push(Object.assign({}, doc.data(), {id:doc.id})); });
       var bulk = typeof _loadRegistryAllVisits === 'function' ? _loadRegistryAllVisits(true).catch(function () { return null; }) : Promise.resolve(null);
       return bulk.then(function (by) {
-        return by || limitedPerPatient(allPatientsData.map(function (p) { return p.id; }));
+        return by || limitedPerPatient(patients.map(function (p) { return p.id; }));
       }).then(function (by) {
+        if(token!==generation)return;
+        allPatientsData=patients;
         _allVisitsCache = {};
         allPatientsData.forEach(function (p) {
           var info = by[p.id] || { latest: null, all: [] };
           p._visits = info.all || [];
           p._latestVisit = info.latest || null;
           p._latest = typeof _buildLatestSnapshot === 'function' ? _buildLatestSnapshot(p, p._latestVisit) : Object.assign({}, p);
-          try { p._cf = CF.analyse(p, p._visits); p._cfPillars = CF.pillarStatus(p, p._visits, p._cf); p._cfTarget = CF.gdmtTarget(p, p._visits, p._cf, p._cfPillars); p._cfEver = CF.gdmtEverReached(p, p._visits, '');
+          try { p._cf = CF.analyse(p, p._visits); p._cf.vital=HFMeasures.status(p,p._visits); p._cfPillars = CF.pillarStatus(p, p._visits, p._cf); p._cfTarget = CF.gdmtTarget(p, p._visits, p._cf, p._cfPillars); p._cfEver = CF.analyticFirstTarget(p, p._visits, '');
             // display-only (never saved): "On Maximum GDMT Doses" from the clinic definition, Yes once reached
             if (p._cfTarget.group) { p._Max_GDMT_entered = p.Max_GDMT; p.Max_GDMT = p._cfEver.reached ? 'Yes' : 'No'; }
             // display-only: Quadruple GDMT from the medicines (LVEF <50%: all four pillars; LVEF >=50%: not applicable)
             p._Quad_GDMT_entered = p.Quad_GDMT;
             if (p._cfTarget.group === 'HFrEF') p.Quad_GDMT = p._cfPillars.every(function (x) { return x.on; }) ? 'Yes' : 'No';
-            else if (p._cfTarget.group === 'HFpEF') p.Quad_GDMT = 'N/A'; } catch (e) { p._cf = null; p._cfPillars = null; p._cfTarget = null; }
+            else if (p._cfTarget.group === 'HFpEF') p.Quad_GDMT = 'N/A'; } catch (e) { throw new Error('Incomplete analysis'); }
           p._latestMeds = p._cf ? cfMedFlags(p._cf.hist) : _computeLatestMedFlags(p, p._latestVisit);
-          // display-only fill-ins (never saved): admissions count and length of stay from the recorded dates
-          var nAdm = (CF.iso(p.Admission_Date) ? 1 : 0) + CF.parseExtraAdmissions(p).filter(function (a) { return CF.iso(a.date); }).length;
-          if (!String(p.Admissions || '').trim() && nAdm) p.Admissions = String(nAdm);
-          if (!String(p.LOS || '').trim() && CF.iso(p.Admission_Date) && CF.iso(p.Admission_Discharge_Date)) {
+          // Do not copy lifetime admissions into the manually entered last-year field.
+          if (!String(p.LOS ?? '').trim() && CF.iso(p.Admission_Date) && CF.iso(p.Admission_Discharge_Date)) {
             var los = CF.daysBetween(CF.iso(p.Admission_Date), CF.iso(p.Admission_Discharge_Date));
             if (los != null && los >= 0) p.LOS = String(los);
           }
@@ -19915,8 +20141,19 @@ CFUI.install();
         document.getElementById('analyticsBody').style.display = 'block';
         document.getElementById('analyticsUpdateTime').textContent = 'Data as of ' + new Date().toLocaleString() + ' · ' + n + ' patients · GDMT, doses and labs from the full record';
         buildKPIs(d, n); buildOverview(d, n); buildGDMT(d, n); buildRisk(d, n); buildDemographics(d, n); buildComorbidities(d, n); buildOutcomes(d, n); buildGDMTGap(d, n); buildEnrollment(d, n);
+        HFMeasures.render(HFMeasures.summarise(d.map(p=>({p,visits:p._visits,A:p._cf,pillars:p._cfPillars}))));
+        var active = document.querySelector('#analyticsBody .analytics-panel.active');
+        if(active) _maybeBuildPaperTab(active.id.replace(/^tab-/,''));
       });
-    }).catch(function (e) { document.getElementById('analyticsSpinner').innerHTML = '<div class="text-danger">Error: ' + e.message + '</div>'; });
+    }).catch(function () {
+      if(token!==generation)return;
+      allPatientsData=[]; _allVisitsCache=null;
+      document.getElementById('analyticsBody').style.display='none';
+      document.getElementById('analyticsUpdateTime').textContent='Incomplete data';
+      var spinner=document.getElementById('analyticsSpinner');
+      spinner.style.display='block';
+      spinner.innerHTML='Analytics unavailable. Incomplete data. <button onclick="loadAnalytics()">Retry</button>';
+    });
   };
 
   // ---- GDMT gap table: reduced EF by latest LVEF, alive patients, all four pillars (ACEi/ARB count for the RAS pillar) ----
@@ -19982,7 +20219,7 @@ CFUI.install();
       ['MRA', ref.filter(function (p) { return on(p, 'MRA'); }).length, ref.length],
       ['SGLT2 inhibitor', ref.filter(function (p) { return on(p, 'SGLT2'); }).length, ref.length],
       ['All four pillars', ref.filter(function (p) { return (p._cfPillars || []).every(function (x) { return x.on; }); }).length, ref.length],
-      ['All four at target dose', ref.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length, ref.length],
+      ['Clinic target (any beta-blocker dose)', ref.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length, ref.length],
       ['LVEF ≥50% (n=' + pef.length + ')', null],
       ['SGLT2 inhibitor', pef.filter(function (p) { return on(p, 'SGLT2'); }).length, pef.length],
       ['MRA', pef.filter(function (p) { return on(p, 'MRA'); }).length, pef.length],
@@ -19996,6 +20233,7 @@ CFUI.install();
     var html = '';
     items.forEach(function (it) {
       if (it[1] === null) { html += '<div class="small fw-bold text-muted mt-2 mb-1">' + CF.esc(it[0]) + '</div>'; return; }
+      if (!it[2]) { html += '<div class="gdmt-row"><span>'+CF.esc(it[0])+'</span><span>—</span></div>'; return; }
       var p = pctOf(it[1], it[2]), cls = p >= 70 ? 'gdmt-pill-high' : (p >= 40 ? 'gdmt-pill-mid' : 'gdmt-pill-low');
       html += "<div class='gdmt-row'><span class='gdmt-name'>" + CF.esc(it[0]) + "</span><div style='flex:1;margin:0 12px;'><div style='background:#f0f0f0;border-radius:4px;height:10px;overflow:hidden;'><div style='width:" + p + "%;height:100%;background:linear-gradient(90deg,#8b0000,#c0392b);border-radius:4px;transition:width 0.8s;'></div></div></div><span class='gdmt-pill " + cls + "' title='" + it[1] + ' of ' + it[2] + "'>" + p + "% <small>(" + it[1] + ")</small></span></div>";
     });
@@ -20022,9 +20260,9 @@ CFUI.install();
     // At target dose: HFrEF + HFpEF target sets
     var m = [0, 0, 0];
     ref.concat(pef).forEach(function (p) { var t = p._cfTarget; if (!t) return; m[t.reached ? 0 : t.optimised ? 1 : 2]++; });
-    makeChart('chartMaxGDMT', 'doughnut', ['At target dose', 'Max tolerated (gaps explained)', 'Below target or missing'], [{ data: m, backgroundColor: ['#16a085', '#1E88E5', '#e9ecef'], borderWidth: 2 }], {});
+    makeChart('chartMaxGDMT', 'doughnut', ['Clinic target reached', 'Remaining gaps explained', 'Below target or missing'], [{ data: m, backgroundColor: ['#16a085', '#1E88E5', '#e9ecef'], borderWidth: 2 }], {});
     var rt = ref.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length, pt = pef.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length;
-    cfChartNote('chartMaxGDMT', 'Current status, living patients with known LVEF (n=' + (ref.length + pef.length) + '). Any beta-blocker dose counts. LVEF &lt;50%: four pillars at target (' + rt + '/' + ref.length + '). LVEF ≥50%: SGLT2i, plus MRA if prescribed, at target (' + pt + '/' + pef.length + '). Targets: clinic dose sheets.');
+    cfChartNote('chartMaxGDMT', 'Current status, living patients with a classified HF group (n=' + (ref.length + pef.length) + '). Any beta-blocker dose counts. LVEF &lt;50%: four pillars at target (' + rt + '/' + ref.length + '). LVEF ≥50%: SGLT2i, plus MRA if prescribed, at target (' + pt + '/' + pef.length + '). Targets: clinic dose sheets.');
     // the remaining two charts are unchanged from the original page
     // Improved EF among HFrEF patients only (baseline LVEF <=40%)
     var imp = [0, 0, 0], hr = 0;
@@ -20033,11 +20271,13 @@ CFUI.install();
       var e = CF.efImprovement(p, p._cf);
       if (!e.hfref) return;
       hr++;
-      if (e.improved || (!e.followUp && p.Recovered_LV === 'Yes')) imp[0]++; else if (e.followUp) imp[1]++; else imp[2]++;
+      if (e.improved) imp[0]++; else if (e.followUp) imp[1]++; else imp[2]++;
     });
     if (document.getElementById('chartRecoveredLV')) {
       makeChart('chartRecoveredLV', 'doughnut', ['Improved EF', 'Not improved', 'No follow-up LVEF'], [{ data: imp, backgroundColor: ['#1d6f42', '#E53935', '#e9ecef'], borderWidth: 2 }], {});
-      cfChartNote('chartRecoveredLV', '<b>' + imp[0] + ' of ' + hr + ' HFrEF patients (' + (hr ? Math.round(imp[0] / hr * 100) : 0) + '%)</b> have improved EF' + (imp[0] + imp[1] ? '; ' + Math.round(imp[0] / (imp[0] + imp[1]) * 100) + '% of those with a follow-up LVEF' : '') + '. HFrEF = first recorded LVEF ≤40%. Improved = a later LVEF &gt;40% with a rise of ≥10 points (HFimpEF); the "Recovered LV" box counts only when no follow-up LVEF is recorded.');
+      const measured=imp[0]+imp[1];
+      cfChartNote('chartRecoveredLV','<b>'+(measured?imp[0]+'/'+measured+' ('+Math.round(imp[0]*100/measured)+'%) improved':'No evaluable pairs')+
+        '</b> · '+imp[2]+' without repeat EF. First EF ≤40%, then a later EF &gt;40% with a rise of ≥10 points. Table 2 also shows clinician-entered recovery.');
     }
     var cy = d.filter(function (p) { var v = p._latestVisit; return v && v.V_Compliance && String(v.V_Compliance).toLowerCase() === 'fully compliant'; }).length;
     var cTotal = d.filter(function (p) { return p._latestVisit && p._latestVisit.V_Compliance; }).length;
@@ -20064,31 +20304,23 @@ CFUI.install();
     d.forEach(function (p) { var g = p._cf && p._cf.profile.esc2026; if (g === 'HFrEF') r++; else if (g === 'HFpEF') pEF++; else unk++; });
     chart('cfEsc2026Chart', 'doughnut', ['HFrEF (LVEF <50%)', 'HFpEF (LVEF ≥50%)', 'LVEF unknown'], [r, pEF, unk], ['#0B2D5B', '#1E88E5', '#cfd8e3']);
     var t = document.getElementById('cfEsc2026Note');
-    if (t) t.innerHTML = 'ESC 2026 regroups HFmrEF (41–49%) into HFrEF. Uses the latest recorded LVEF. The stored HF type is unchanged; the classic three-group chart remains above.';
+    if (t) t.innerHTML = 'ESC 2026 regroups HFmrEF (41–49%) into HFrEF. Uses latest LVEF, with stored type as fallback when EF is unavailable. See Quality for missing measurements. The stored HF type is unchanged; the classic three-group chart remains above.';
   };
   // ---- Update 31: readmission counter for all patients (all-cause and HF-related) ----
   // Every recorded admission counts, dated or not. Readmissions = admissions after the first one.
-  window._cfAdmissionList = function (p) {
-    var list = [];
-    var idxHas = CF.iso(p.Admission_Date) || CF.iso(p.Admission_Discharge_Date) || (CF.undatedAdmission && CF.undatedAdmission(p)) || String(p.Admission_Reason || '').trim();
-    if (idxHas) list.push({ d: CF.iso(p.Admission_Date) || CF.iso(p.Admission_Discharge_Date) || '', dis: CF.iso(p.Admission_Discharge_Date), hf: (p.Admission_HF_Related || 'HF related') === 'HF related', idx: true });
-    CF.parseExtraAdmissions(p).forEach(function (a) { list.push({ d: CF.iso(a.date) || CF.iso(a.dischargeDate) || '', dis: CF.iso(a.dischargeDate), hf: (a.Admission_HF_Related || 'HF related') === 'HF related' }); });
-    // dated admissions in date order; undated ones after them, in entry order
-    var dated = list.filter(function (x) { return x.d; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
-    return dated.concat(list.filter(function (x) { return !x.d; }));
-  };
+  window._cfAdmissionList = HFMeasures.episodes;
   window._cfReadmitCount = function (p) {
     var L = window._cfAdmissionList(p), r = L.slice(1), d30 = 0, d90 = 0;
     r.forEach(function (a, i) {
       var prev = L[i];
-      if (a.d && prev && prev.dis) { var g = CF.daysBetween(prev.dis, a.d); if (g != null && g >= 0 && g <= 30) d30++; if (g != null && g >= 0 && g <= 90) d90++; }
+      if (a.start && prev && prev.dis) { var g = CF.daysBetween(prev.dis, a.start); if (g != null && g >= 0 && g <= 30) d30++; if (g != null && g >= 0 && g <= 90) d90++; }
     });
     // Update 32: each readmission classified by time since the INDEX hospitalisation (first admission's
-    // discharge date, or its admission date when no discharge date is recorded).
-    var idx = L[0], idxRef = idx ? (idx.dis || idx.d) : '', bands = {}, bandsHF = {}, noBand = 0;
+    // discharge date only).
+    var idx = L[0], idxRef = idx ? idx.dis : '', bands = {}, bandsHF = {}, noBand = 0;
     CF.READMIT_BANDS.forEach(function (b) { bands[b] = 0; bandsHF[b] = 0; });
     r.forEach(function (a) {
-      var b = idxRef && a.d ? CF.readmitBand(idxRef, a.d) : '';
+      var b = idxRef && a.start && a.start>=idxRef ? CF.readmitBand(idxRef, a.start) : '';
       if (b) { bands[b]++; if (a.hf) bandsHF[b]++; } else noBand++;
     });
     return { admissions: L.length, all: r.length, hf: r.filter(function (a) { return a.hf; }).length, d30: d30, d90: d90, idxRef: idxRef, bands: bands, bandsHF: bandsHF, noBand: noBand, last: r.length ? (r.filter(function (a) { return a.d; }).map(function (a) { return a.d; }).pop() || '') : '', undated: L.filter(function (a) { return !a.d; }).length };
@@ -20115,7 +20347,7 @@ CFUI.install();
       '<table class="table table-sm table-bordered mb-1" style="font-size:.82rem"><thead><tr><th>Time after index discharge</th><th>All causes</th><th>HF-related</th><th>% of readmissions</th></tr></thead><tbody>' +
       B.map(function (b) { return '<tr><td>' + b + '</td><td><b>' + bT[b] + '</b></td><td>' + bH[b] + '</td><td>' + (tot ? Math.round(bT[b] / tot * 100) + '%' : '—') + '</td></tr>'; }).join('') +
       (nb ? '<tr><td class="text-muted">Date not recorded</td><td>' + nb + '</td><td></td><td>' + Math.round(nb / tot * 100) + '%</td></tr>' : '') +
-      '</tbody></table><div class="small text-muted">Days from the discharge date of the index (first) hospitalisation to each readmission; the admission date is used when the index discharge date is missing.</div></div></div>' +
+      '</tbody></table><div class="small text-muted">Days from the discharge date of the index (first) hospitalisation to each readmission; missing or inconsistent date pairs remain unclassified.</div></div></div>' +
       '<div class="row g-2"><div class="col-12 col-md-4"><div class="analytics-chart-wrap-sm"><canvas id="cfReadmDist"></canvas></div><div class="small text-muted">Patients by number of readmissions (patients with at least one admission, n=' + withAdm.length + ').</div></div><div class="col-12 col-md-8">';
     if (!readm.length) h += '<p class="text-muted small">No readmissions recorded.</p>';
     else {
@@ -20144,7 +20376,7 @@ CFUI.install();
     chart('cfReadmitChart', 'bar', CF.READMIT_BANDS, CF.READMIT_BANDS.map(function (b) { return bands[b]; }), ['#E53935', '#f79009', '#1E88E5', '#0B2D5B']);
     var rn = document.getElementById('cfReadmitNote');
     if (rn) rn.innerHTML = hfReadmits + ' HF readmission' + (hfReadmits === 1 ? '' : 's') + ' · 30-day: <b>' + bands['≤30 days'] + '</b> · 90-day: <b>' + (bands['≤30 days'] + bands['31–90 days']) + '</b>' +
-      (unknown ? ' · ' + unknown + ' without a previous discharge date (interval unknown)' : '') + '<br><small>Interval as recorded, otherwise worked out from the previous discharge date.</small>';
+      (unknown ? ' · ' + unknown + ' without a previous discharge date (interval unknown)' : '') + '<br><small>Dated pairs take priority. Flagged intervals are used when the previous discharge is unknown.</small>';
     var st = { Active: 0, 'Lost to follow-up': 0, Transferred: 0, Died: 0 }, withDate = 0;
     d.forEach(function (p) {
       if (!p._cf) return;
@@ -20239,13 +20471,13 @@ var CFX = (function () {
           if (by) return Promise.resolve((by[p.id] && by[p.id].all) || []);
           return db.collection('patients').doc(p.id).collection('visits').get().then(function (vs) {
             var a = []; vs.forEach(function (v) { a.push(Object.assign({ id: v.id }, v.data())); }); return a;
-          }).catch(function () { return []; });
+          });
         });
         return Promise.all(jobs).then(function (all) {
           return pts.map(function (p, i) {
             var visits = (all[i] || []).slice().sort(function (a, b) { return s(b.visitDate).localeCompare(s(a.visitDate)); });
             var A = null, pillars = null;
-            try { A = CF.analyse(p, visits); pillars = CF.pillarStatus(p, visits, A); } catch (e) { console.warn('CFX analyse', p.id, e); }
+            try { A = CF.analyse(p, visits); A.vital=HFMeasures.status(p,visits); pillars = CF.pillarStatus(p, visits, A); } catch (e) { throw new Error('Incomplete analysis'); }
             return { id: p.id, p: p, visits: visits, A: A, pillars: pillars };
           });
         });
@@ -20286,7 +20518,7 @@ var CFX = (function () {
     ['calc_Quad_GDMT', 'binary', '1 = all four pillars on'],
     ['calc_LVEF_Baseline', 'numeric', 'First recorded LVEF (%)'],
     ['calc_HFrEF_Baseline', 'binary', '1 = first recorded LVEF <=40%'],
-    ['calc_HFimpEF', 'binary', 'HFrEF patients only: 1 = a later LVEF >40% with a rise of >=10 points'],
+    ['calc_HFimpEF', 'binary', 'HFrEF patients only: 1 = EF >40% with a rise of >=10 on a later date, blank without follow-up or baseline EF <=40% eligibility'],
     ['calc_GDMT_Target_Group', 'string', 'Target set used: HFrEF (LVEF <50%, four pillars; any beta-blocker dose counts) or HFpEF (LVEF >=50%, SGLT2i + MRA if prescribed)'],
     ['calc_GDMT_At_Target', 'binary', '1 = every drug in the target set at its target dose (clinic target-dose sheets)'],
     ['calc_Max_GDMT', 'binary', '1 = target set reached on any record (stays 1 afterwards): LVEF <50% RAS/MRA/SGLT2i at target + any beta-blocker; LVEF >=50% SGLT2i (+ MRA if prescribed) at target'],
@@ -20300,22 +20532,15 @@ var CFX = (function () {
     ['calc_FU_Days', 'numeric', 'Days from registration to death, or to last contact if alive (blank if died without a recorded date)'],
     ['calc_Visits_N', 'numeric', 'Number of recorded visits'],
     ['calc_HF_Admissions_N', 'numeric', 'HF-related admissions recorded (index + additional)'],
-    ['calc_HF_Readm_30d', 'binary', '1 = any HF readmission ≤30 days after a discharge'],
-    ['calc_HF_Readm_90d', 'binary', '1 = any HF readmission ≤90 days after a discharge']
+    ['calc_HF_Readm_30d', 'binary', '1 = a documented HF return within 30 days, 0 = none documented'],
+    ['calc_HF_Readm_90d', 'binary', '1 = a documented HF return within 90 days, 0 = none documented']
   ];
   function b(x) { return x ? 1 : 0; }
-  function admissions(p) {
-    var a = [];
-    if (CF.iso(p.Admission_Date)) a.push({ d: CF.iso(p.Admission_Date), dis: CF.iso(p.Admission_Discharge_Date), hf: s(p.Admission_HF_Related) || 'HF related', re: s(p.HF_Readmission), band: s(p.HF_Readmission_Interval) });
-    CF.parseExtraAdmissions(p).forEach(function (x) { if (CF.iso(x.date)) a.push({ d: CF.iso(x.date), dis: CF.iso(x.dischargeDate), hf: s(x.Admission_HF_Related) || 'HF related', re: s(x.HF_Readmission), band: s(x.HF_Readmission_Interval) }); });
-    a.sort(function (x, y) { return x.d < y.d ? -1 : 1; });
-    return a;
-  }
   function derive(r) {
     var p = r.p, A = r.A, out = {};
     if (!A) { CALC.forEach(function (c) { out[c[0]] = ''; }); return out; }
     var pr = A.profile, S = A.S;
-    var ef = CF.last(S, 'EF'), ny = CF.last(S, 'NYHA'), kq = S.KCCQ || [];
+    var ef = CF.last(S, 'EF'), ny = CF.last(S, 'NYHA'), kq = HFMeasures.series(A.visits,'V_KCCQ',CF.todayIso()).map(x=>({value:x.num}));
     out.calc_ESC2026_Group = pr.esc2026 || '';
     out.calc_LVEF_Latest = ef ? ef.value : '';
     out.calc_LVEF_Latest_Date = ef ? ef.date : '';
@@ -20339,11 +20564,11 @@ var CFX = (function () {
     var ei = A ? CF.efImprovement(p, A) : null;
     out.calc_LVEF_Baseline = ei && ei.baseline ? ei.baseline.value : '';
     out.calc_HFrEF_Baseline = ei && ei.baseline ? b(ei.hfref) : '';
-    out.calc_HFimpEF = ei && ei.hfref ? b(ei.improved) : '';
+    out.calc_HFimpEF = ei && ei.hfref && ei.followUp ? b(ei.improved) : '';
     var gt = A ? CF.gdmtTarget(p, A.visits, A, pl) : null;
     out.calc_GDMT_Target_Group = gt ? gt.group : '';
     out.calc_GDMT_At_Target = gt && gt.group ? b(gt.reached) : '';
-    var ev = A ? CF.gdmtEverReached(p, A.visits, '') : null;
+    var ev = A ? (p._cfEver || CF.analyticFirstTarget(p, A.visits, '')) : null;
     out.calc_Max_GDMT = ev ? b(ev.reached) : '';
     out.calc_Max_GDMT_Date = ev && ev.reached ? ev.date : '';
     out.calc_Dead = b(A.vital.dead);
@@ -20351,24 +20576,16 @@ var CFX = (function () {
     out.calc_Death_Cause = A.vital.cause || '';
     out.calc_FU_Status = A.vital.dead ? 'Died' : A.followUp.status;
     var enrol = CF.iso(p.timestamp) || CF.iso(p.Admission_Date) || '';
-    var lastV = A.visits.length ? CF.iso(A.visits[0].visitDate) : '';
-    var lastC = lastV && (!enrol || lastV > enrol) ? lastV : enrol;
+    var lastC = HFMeasures.lastContact(p,A.visits,CF.todayIso());
     out.calc_Enrol_Date = enrol;
     out.calc_Last_Contact = lastC;
     var end = A.vital.dead && A.vital.date ? A.vital.date : lastC;
-    out.calc_FU_Days = A.vital.dead && !A.vital.date ? '' : (enrol && end ? Math.max(0, CF.daysBetween(enrol, end)) : '');
+    out.calc_FU_Days = A.vital.dead && !A.vital.date ? '' : (enrol && end && end>=enrol ? CF.daysBetween(enrol, end) : '');
     out.calc_Visits_N = A.visits.length;
-    var adm = admissions(p).filter(function (a) { return a.hf === 'HF related'; });
-    out.calc_HF_Admissions_N = adm.length;
-    var r30 = false, r90 = false, all = admissions(p);
-    for (var i = 1; i < all.length; i++) {
-      if (all[i].hf !== 'HF related' || !all[i - 1].dis) continue;
-      var gap = CF.daysBetween(all[i - 1].dis, all[i].d);
-      if (gap != null && gap >= 0 && gap <= 30) r30 = true;
-      if (gap != null && gap >= 0 && gap <= 90) r90 = true;
-    }
-    all.forEach(function (a) { if (/≤30|<=30/.test(a.band)) r30 = r90 = true; if (/31/.test(a.band)) r90 = true; });
-    out.calc_HF_Readm_30d = b(r30); out.calc_HF_Readm_90d = b(r90);
+    const events=HFMeasures.events(p);
+    out.calc_HF_Admissions_N=HFMeasures.episodes(p).filter(a=>a.hf).length;
+    out.calc_HF_Readm_30d=b(events.some(e=>e.band==='≤30 days'));
+    out.calc_HF_Readm_90d=b(events.some(e=>e.band==='≤30 days'||e.band==='31–90 days'));
     return out;
   }
 
@@ -20408,9 +20625,9 @@ var CFX = (function () {
     return extra[id] || PILL_LABELS[id] || '';
   }
   var NUMERIC = { Age: 1, EF_Diagnosis: 1, Admissions: 1, LOS: 1, Height: 1, Weight: 1, BMI: 1, Dry_Weight: 1, Pulse: 1, SpO2: 1, MAGGIC_Score: 1, HF_Dur: 1, KCCQ: 1 };
-  function isNumericField(f, info) { return NUMERIC[f] || /^Lab_/.test(f) && !/Others|Date/.test(f) || info.type === 'numeric'; }
+  function isNumericField(f, info) { if(/^Lab_NaK|^RHC_(PAP|RVP|LV)$/.test(f))return false; return NUMERIC[f] || /^Lab_/.test(f) && !/Others|Date/.test(f) || info.type === 'numeric'; }
   function toBin(v) { var t = s(v).toLowerCase(); if (!t) return ''; if (/^(yes|y|1|true)$/.test(t)) return 1; if (/^(no|n|0|false)$/.test(t)) return 0; return ''; }
-  function toNum(v) { if (v == null || v === '') return ''; var n = parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? '' : n; }
+  function toNum(v) { if (v == null || v === '' || /\d\s*\/\s*\d/.test(v)) return ''; var n = parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? '' : n; }
   var ID_FIELDS = { Civil_ID: 1, File_No: 1, Mobile: 1 };
 
   // ---------- SPSS: one row per patient ----------
@@ -20464,12 +20681,13 @@ var CFX = (function () {
   var V_EXTRA_TEXT = ['V_KCCQ_Date', 'V_Walk_Date', 'V_Death_Date', 'V_Death_Cause', 'V_Next_Appt_Set'];
   function visitGDMT(r, v) {
     // medication state at this visit: history up to and including its date
-    var d = s(v.visitDate), sub = r.visits.filter(function (x) { return s(x.visitDate) <= d; });
+    var x=CF.historicalGDMT(r.p,r.visits,CF.iso(v.visitDate));
+    if(!x)return null;
     try {
-      var H = CF.medHistory(r.p, sub), o = {}, n = 0;
+      var H=x.A.hist, o={}, n=0;
       PK.forEach(function (k) {
         var h = CF.onPillar(H, k)[0];
-        o[k] = h ? 1 : 0; o[k + '_pct'] = h ? CF.pctTarget(h.current, r.A && r.A.tctx) : null; if (h) n++;
+        o[k] = h ? 1 : 0; o[k + '_pct'] = h ? CF.pctTarget(h.current, x.A.tctx) : null; if (h) n++;
       });
       o.n = n; return o;
     } catch (e) { return null; }
@@ -20480,12 +20698,12 @@ var CFX = (function () {
       if (!recs.length) { popClose(); showPopup('error', 'No data', 'Registry is empty.'); return; }
       // original column set, read from the page's own definition when present
       var NUM = ['V_KCCQ', 'V_Pulse', 'V_SpO2', 'V_Weight', 'V_QRS', 'V_Echo_EDVI', 'V_Echo_ESVI', 'V_Echo_EF', 'V_CMR_LVEDVI', 'V_CMR_LVESVI', 'V_CMR_LVEF', 'V_CMR_RVEDI', 'V_CMR_RVEF', 'V_CMR_LGE_Pct',
-        'V_Walk_Meters', 'V_CPET_PeakVO2', 'V_CPET_VEVCO2', 'V_CPET_RER', 'V_CPET_AT', 'V_CPET_VO2HR', 'V_CPET_PetCO2', 'V_RHC_CI', 'V_RHC_RAP', 'V_RHC_RVP', 'V_RHC_PCWP', 'V_RHC_PAP', 'V_RHC_PVR', 'V_RHC_PAPi', 'V_RHC_MVO2',
+        'V_Walk_Meters', 'V_CPET_PeakVO2', 'V_CPET_VEVCO2', 'V_CPET_RER', 'V_CPET_AT', 'V_CPET_VO2HR', 'V_CPET_PetCO2', 'V_RHC_CI', 'V_RHC_RAP', 'V_RHC_PCWP', 'V_RHC_PVR', 'V_RHC_PAPi', 'V_RHC_MVO2',
         'V_CAG_Stents_Number', 'V_Proc_PCI_Stents_Number', 'V_Proc_Pericardiocentesis_Volume', 'V_Proc_Pleural_Tapping_Volume', 'V_Proc_Ascites_Tapping_Volume',
         'V_HbA1c', 'V_Gluc', 'V_Urea', 'V_Creat', 'V_eGFR', 'V_Na', 'V_K', 'V_BNP', 'V_NTproBNP', 'V_INR', 'V_Iron', 'V_Transferrin', 'V_Ferritin', 'V_WBC', 'V_Hb', 'V_Plt', 'V_TSH', 'V_FreeT4', 'V_TotalChol', 'V_LDL', 'V_HDL', 'V_TG'];
       var BIN = ['V_Device_Done', 'V_ECG_Done', 'V_Holter_Done', 'V_Echo_Done', 'V_CMR_Done', 'V_Walk_Completed', 'V_CPET_Done', 'V_RHC_Done', 'V_CAG_Done', 'V_CAG_PCI_Done', 'V_Proc_CA_Done', 'V_Proc_PCI_Done', 'V_Proc_CABG_Done', 'V_Proc_Device_Done', 'V_Proc_Ablation_Done',
         'V_Proc_Pericardiocentesis_Done', 'V_Proc_Pleural_Tapping_Done', 'V_Proc_Ascites_Tapping_Done', 'V_Proc_Other_Done', 'V_Quad_GDMT', 'V_Max_GDMT', 'V_Recovered_LV', 'V_Strong_HF', 'V_Adv_HF_Therapy', 'V_Med_Refill_Today', 'V_Registered_Visit', 'V_Fasting'];
-      var TXT = ['V_NYHA', 'V_Fatigue', 'V_Edema', 'V_BP', 'V_JVP', 'V_Rales', 'V_S3', 'V_LBBB', 'V_Arrhythmia', 'V_Pacing_ECG', 'V_Pacing_Mode', 'V_Device_Type', 'V_Device_Info', 'V_EF_Change', 'V_CMR_LGE',
+      var TXT = ['V_RHC_RVP','V_RHC_PAP','V_RHC_LV','V_NYHA', 'V_Fatigue', 'V_Edema', 'V_BP', 'V_JVP', 'V_Rales', 'V_S3', 'V_LBBB', 'V_Arrhythmia', 'V_Pacing_ECG', 'V_Pacing_Mode', 'V_Device_Type', 'V_Device_Info', 'V_EF_Change', 'V_CMR_LGE',
         'V_CAG_Findings', 'V_CAG_PCI_Details', 'V_Procedures', 'V_Compliance', 'V_Mortality', 'V_LostFU', 'V_Advanced_HF_Outcome', 'V_Adv_HF_Therapy_Type', 'V_Referral', 'V_Lab_Others', 'V_Med_Others'].concat(V_EXTRA_TEXT);
       var CALCV = ['calc_SBP', 'calc_DBP', 'calc_NYHA', 'calc_RAS_On', 'calc_BB_On', 'calc_MRA_On', 'calc_SGLT2_On', 'calc_RAS_PctTarget', 'calc_BB_PctTarget', 'calc_MRA_PctTarget', 'calc_SGLT2_PctTarget', 'calc_GDMT_Pillars', 'calc_Quad_GDMT', 'calc_Days_From_Enrol'];
       var head = ['_PatientID', 'File_No', 'VisitSeq', 'VisitDate', 'VisitType'].concat(NUM, BIN, TXT).map(function (h) { return h.replace(/^V_/, ''); }).concat(CALCV);
@@ -20568,11 +20786,11 @@ var CFX = (function () {
       return r1(m) + ' ± ' + r1(sd) + ' (n=' + vals.length + ')';
     }
     function sec(title) { st.rows.push({ sec: title }); }
-    function row(label, k, d, note) { st.rows.push({ label: label, value: typeof k === 'number' ? k + ' (' + pc(k, d) + ')' : k, note: note || '' }); }
+    function row(label, k, d, note) { st.rows.push({ label: label, value: typeof k === 'number' ? (d===0?'—':k + ' (' + pc(k, d) + ')') : k, note: note || '' }); }
     var C = recs.map(function (r) { return { r: r, c: derive(r) }; });
     sec('Registry');
     row('Patients', String(n));
-    row('Male', cnt(function (r) { return /^m/i.test(s(r.p.Gender)); }));
+    row('Male', cnt(function (r) { return /^m/i.test(s(r.p.Gender)); }),cnt(r=>/^(male|female)$/i.test(s(r.p.Gender))));
     row('Age, years (mean ± SD)', ms(recs.map(function (r) { return parseFloat(r.p.Age); })));
     ['HFrEF', 'HFmrEF', 'HFpEF'].forEach(function (t) { row('HF type recorded: ' + t, cnt(function (r) { return s(r.p.HF_Type) === t; })); });
     row('ESC 2026 group: HFrEF (LVEF <50%)', C.filter(function (x) { return x.c.calc_ESC2026_Group === 'HFrEF'; }).length);
@@ -20582,7 +20800,7 @@ var CFX = (function () {
     [1, 2, 3, 4].forEach(function (k) { var nyN = C.filter(function (x) { return x.c.calc_NYHA_Latest !== ''; }).length; row('NYHA ' + ['', 'I', 'II', 'III', 'IV'][k], C.filter(function (x) { return x.c.calc_NYHA_Latest === k; }).length, nyN, 'of ' + nyN + ' with NYHA recorded'); });
     row('KCCQ (mean ± SD)', ms(C.map(function (x) { return x.c.calc_KCCQ_Latest === '' ? null : x.c.calc_KCCQ_Latest; })));
     row('BMI, kg/m² (mean ± SD)', ms(C.map(function (x) { return x.c.calc_BMI_Latest === '' ? null : x.c.calc_BMI_Latest; })));
-    row('Obesity (BMI ≥30)', C.filter(function (x) { return x.c.calc_BMI_Latest !== '' && x.c.calc_BMI_Latest >= 30; }).length);
+    row('Obesity (BMI ≥30)', C.filter(function (x) { return x.c.calc_BMI_Latest !== '' && x.c.calc_BMI_Latest >= 30; }).length,C.filter(x=>x.c.calc_BMI_Latest!=='').length);
     sec('Comorbidities');
     [['DM', 'Diabetes'], ['HTN', 'Hypertension'], ['AF', 'Atrial fibrillation'], ['CKD', 'CKD'], ['Dyslipidemia', 'Dyslipidaemia'], ['CVA', 'Stroke / TIA']].forEach(function (x) {
       row(x[1], cnt(function (r) { return CF.yes(r.p[x[0]]) || r.visits.some(function (v) { return CF.yes(v['V_' + x[0]]); }); }));
@@ -20598,34 +20816,52 @@ var CFX = (function () {
       row(k[1] + ': on', onN, rn, k[0] === 'SGLT2' ? '' : '≥50% of target: ' + half + ' · at target: ' + tgt);
     });
     row('Quadruple therapy (all 4 pillars)', red.filter(function (x) { return x.c.calc_Quad_GDMT === 1; }).length, rn);
-    row('All 4 at target dose', red.filter(function (x) { return x.c.calc_GDMT_At_Target === 1; }).length, rn);
+    row('Clinic target now (any beta-blocker dose)', red.filter(function (x) { return x.c.calc_GDMT_At_Target === 1; }).length, rn);
     row('Maximum GDMT doses reached (ever)', red.filter(function (x) { return x.c.calc_Max_GDMT === 1; }).length, rn);
     row('Pillars per patient (mean ± SD)', ms(red.map(function (x) { return x.c.calc_GDMT_Pillars; })));
-    var hfr = C.filter(function (x) { return x.c.calc_HFrEF_Baseline === 1; });
-    row('Improved EF (HFimpEF) among HFrEF (first LVEF ≤40%)', hfr.filter(function (x) { return x.c.calc_HFimpEF === 1; }).length, hfr.length);
+    var hfr = C.filter(function (x) { return x.c.calc_HFrEF_Baseline === 1 && x.c.calc_HFimpEF !== ''; });
+    row('Improved EF (first LVEF ≤40% with later measurement)', hfr.filter(function (x) { return x.c.calc_HFimpEF === 1; }).length, hfr.length);
+    st.measures=HFMeasures.summarise(recs);
+    st.measures.forEach(block=>{
+      sec(block.title);
+      st.rows[st.rows.length-1].block=block;
+      block.rows.forEach(values=>row(values[0],String(values[1]),null,values.slice(2).map((v,i)=>block.head[i+2]+' '+v).join(' · ')));
+      row('Definition',block.head[1],null,block.note);
+    });
     sec('Admissions');
     row('At least one HF admission', C.filter(function (x) { return x.c.calc_HF_Admissions_N > 0; }).length);
-    row('HF readmission ≤30 days', C.filter(function (x) { return x.c.calc_HF_Readm_30d === 1; }).length);
-    row('HF readmission ≤90 days', C.filter(function (x) { return x.c.calc_HF_Readm_90d === 1; }).length);
+    row('Documented HF readmission ≤30 days (% of registry)', C.filter(function (x) { return x.c.calc_HF_Readm_30d === 1; }).length);
+    row('Documented HF readmission ≤90 days (% of registry)', C.filter(function (x) { return x.c.calc_HF_Readm_90d === 1; }).length);
     st.C = C;
     return st;
   }
 
-  // ---------- analytics PDF (mortality and lost follow-up excluded by design) ----------
+  // ---------- aggregate analytics PDF ----------
   function analyticsPDF() {
     popWait('Building the analytics report…');
     analyticsRecords().then(function (recs) {
       popClose();
       if (!recs.length) { showPopup('error', 'No data', 'No patient data.'); return; }
       var st = stats(recs);
-      var h = CFUI.pdfCss() + '<div class="top"><div><h1>HF Clinic Registry · analytics report</h1><div class="muted">Mubarak Al-Kabeer Hospital · Sabah Al-Ahmad Cardiac Center</div></div><div class="brand"><b>HF Registry</b><br>by CardioFlow<br>' + CF.fmt(today()) + '</div></div>';
-      var open = false;
+      var h = CFUI.pdfCss() + '<style>.cf-pdf td{padding:2.3px 5px}.cf-pdf h2{margin-top:10px}.cf-pdf .note{break-inside:avoid;page-break-inside:avoid}</style><div class="top"><div><h1>HF Clinic Registry · analytics report</h1><div class="muted">Mubarak Al-Kabeer Hospital · Sabah Al-Ahmad Cardiac Center</div></div><div class="brand"><b>HF Registry</b><br>by CardioFlow<br>' + CF.fmt(today()) + '</div></div>';
+      var open = false, skip=false;
       st.rows.forEach(function (x) {
+        if(x.sec)skip=!!x.block;
+        if(x.block){
+          if(open){h+='</table>';open=false;}
+          const block=x.block;
+          const cells=(arr,tag)=>arr.map(value=>'<'+tag+'>'+CF.esc(String(value))+'</'+tag+'>').join('');
+          h+='<div class="pdf-keep"><h2>'+CF.esc(x.sec)+'</h2><table><thead><tr>'+cells(block.head,'th')+'</tr></thead><tbody>';
+          block.rows.forEach(values=>{h+='<tr>'+cells(values,'td')+'</tr>';});
+          h+='</tbody></table><div class="small muted">'+CF.esc(block.note)+'</div></div>';
+          return;
+        }
+        if(skip)return;
         if (x.sec) { if (open) h += '</table>'; h += '<h2>' + CF.esc(x.sec) + '</h2><table>'; open = true; return; }
         h += '<tr><td class="k">' + CF.esc(x.label) + '</td><td>' + CF.esc(x.value) + (x.note ? ' <span class="muted small">' + CF.esc(x.note) + '</span>' : '') + '</td></tr>';
       });
       if (open) h += '</table>';
-      h += '<div class="note">Generated ' + new Date().toLocaleString() + '. GDMT, LVEF, NYHA, KCCQ and BMI are computed from each patient\'s full record (latest values). Mortality and loss to follow-up are excluded from this report by design; see Analytics → Outcomes.</div>';
+      h += '<div class="note">Generated ' + new Date().toLocaleString() + '. GDMT, LVEF, NYHA, KCCQ and BMI are computed from each patient\'s full record (latest values). See Outcomes for vital and follow-up status. The readmission windows describe registry observations.</div>';
       return CFUI.renderPdf(h, 'HF_Analytics_' + today() + '.pdf', 'HF Registry · analytics report');
     }).catch(popErr);
   }
@@ -20642,7 +20878,7 @@ var CFX = (function () {
       var ws = XLSX.utils.aoa_to_sheet(s1); ws['!cols'] = [{ wch: 52 }, { wch: 26 }, { wch: 40 }];
       XLSX.utils.book_append_sheet(wb, ws, 'Summary');
       var head = ['File No', 'Name', 'Age', 'Gender', 'Nationality', 'HF type (recorded)', 'ESC 2026 group', 'LVEF latest (%)', 'LVEF date', 'NYHA latest', 'KCCQ latest', 'BMI',
-        'ARNI/ACEi/ARB', 'Dose', '% target', 'Beta-blocker', 'Dose', '% target', 'MRA', 'Dose', '% target', 'SGLT2i', 'Dose', 'Pillars (0–4)', 'Quadruple', 'All at target',
+        'ARNI/ACEi/ARB', 'Dose', '% target', 'Beta-blocker', 'Dose', '% target', 'MRA', 'Dose', '% target', 'SGLT2i', 'Dose', 'Pillars (0–4)', 'Quadruple', 'Clinic target now', 'Clinic target ever',
         'Vital status', 'Follow-up status', 'DM', 'HTN', 'AF', 'IHD', 'CKD', 'Visits', 'Last contact', 'Next appt', 'Doctor'];
       var rows = [head];
       st.C.forEach(function (x) {
@@ -20651,7 +20887,7 @@ var CFX = (function () {
         var sg = P('SGLT2');
         rows.push([s(p.File_No), s(p.Patient_Name), toNum(p.Age), s(p.Gender), s(p.Nationality), s(p.HF_Type), c.calc_ESC2026_Group, c.calc_LVEF_Latest, c.calc_LVEF_Latest_Date,
           c.calc_NYHA_Latest ? ['', 'I', 'II', 'III', 'IV'][c.calc_NYHA_Latest] : '', c.calc_KCCQ_Latest, c.calc_BMI_Latest]
-          .concat(P('RAS'), P('BB'), P('MRA'), [sg[0], sg[1], c.calc_GDMT_Pillars, c.calc_Quad_GDMT ? 'Yes' : 'No', c.calc_Max_GDMT ? 'Yes' : 'No',
+          .concat(P('RAS'), P('BB'), P('MRA'), [sg[0], sg[1], c.calc_GDMT_Pillars, c.calc_Quad_GDMT ? 'Yes' : 'No', c.calc_Dead || !c.calc_GDMT_Target_Group ? '' : (c.calc_GDMT_At_Target ? 'Yes' : 'No'), c.calc_Max_GDMT ? 'Yes' : 'No',
             c.calc_Dead ? 'Died' + (c.calc_Death_Date ? ' ' + c.calc_Death_Date : '') : 'Alive', c.calc_FU_Status, s(p.DM), s(p.HTN), s(p.AF), s(p.IHD), s(p.CKD), c.calc_Visits_N, c.calc_Last_Contact, s(p.Next_Appt), s(p.Doctor_Name)]));
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'All Patients');
@@ -20667,8 +20903,13 @@ var CFX = (function () {
       });
       var wsg = XLSX.utils.aoa_to_sheet(gap); wsg['!cols'] = [{ wch: 10 }, { wch: 24 }, { wch: 6 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 8 }, { wch: 60 }, { wch: 60 }];
       XLSX.utils.book_append_sheet(wb, wsg, 'GDMT Gaps');
+      st.measures.forEach((block,i)=>{
+        const sheet=XLSX.utils.aoa_to_sheet([block.head,...block.rows,[],[block.note]]);
+        sheet['!cols']=block.head.map((h,j)=>({wch:j?Math.max(18,h.length+3):42}));
+        XLSX.utils.book_append_sheet(wb,sheet,['Completeness','Pillar detail','HF returns','Paired change'][i]);
+      });
       XLSX.writeFile(wb, 'HF_Analytics_MKH_' + today() + '.xlsx');
-      showPopup('success', 'Excel exported', 'Analytics workbook downloaded (Summary, All Patients, GDMT Gaps).');
+      showPopup('success', 'Excel exported', 'Analytics workbook downloaded with seven sheets, including patient details.');
     }).catch(popErr);
   }
 
