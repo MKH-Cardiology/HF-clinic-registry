@@ -30,14 +30,17 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
      A_Concor:'1.25 mg PO OD',Age:'65',Doctor_Name:'Example',Lab_BNP:'1500',Lab_BNP_only:'100',timestamp:'2024-01-05T00:00:00Z'};
    const pts=Array.from({length:6},(_,i)=>({...index,Patient_Name:'Synthetic '+i,...(i===5?{HF_Type:'HFpEF',Echo_EF:55,EF_Diagnosis:55}:{}),
      Extra_Admissions:i===0?'[{"date":"2024-01-18","dischargeDate":"2024-01-20","Admission_HF_Related":"HF related"}]':'[]'}));
+   window.fixtureImprovedEF=48;
    const visits=pts.flatMap((_,i)=>[0,90,180,365].map((d,k)=>({id:'v'+k,ref:{parent:{parent:{id:'p'+i}}},
-     data:()=>({visitDate:CF.addDays('2024-01-25',d),V_KCCQ:40+(i===0?0:k*5),V_Echo_EF:i===5?55:34+k*3,
+     data:()=>({visitDate:CF.addDays('2024-01-25',d),V_KCCQ:40+(i===0?0:k*5),V_Echo_EF:i===5?55:i===1?null:i===0&&k===3?window.fixtureImprovedEF:34+k*3,
       V_NYHA:k?'I':'II',V_BP:'120/80',V_RHC_PAP:'50/20/30'})})));
    db={collection(){return {get:async()=>pts.map((pt,i)=>({id:'p'+i,data:()=>pt}))}},collectionGroup(){return {get:async()=>visits}}};
    document.getElementById('pageAnalytics').classList.add('active');
    await loadAnalytics();
   });
   assert(await p.locator('#analyticsBody').isVisible(),await p.locator('#analyticsSpinner').textContent());
+  const recoveryNote=p.locator('#chartRecoveredLV').locator('xpath=../..').locator('.cf-chart-note');
+  assert.match(await recoveryNote.textContent(),/1\/5 \(20%\) of all HFrEF patients.*1\/4 \(25%\) among patients with repeat LVEF.*1 without repeat LVEF/);
   const tabs=p.locator('.analytics-tab-btn');
   assert.equal(await tabs.count(),13);
   for(let i=0;i<13;i++){
@@ -60,7 +63,13 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   assert.match(await p.locator('#hfReturnReview').textContent(),/1\/6/);
   assert.match(await p.locator('#hfPillarReview').textContent(),/5\/5/);
   assert.equal(await p.locator('#hfDataReview tbody tr').count(),9);
-  await p.evaluate(()=>loadAnalytics());
+  await p.evaluate(()=>{
+    window.fixtureImprovedEF=43; // A saved follow-up EF correction in the synthetic database.
+    const now=Date.now;
+    try { Date.now=()=>now()+61000; document.dispatchEvent(new Event('visibilitychange')); }
+    finally { Date.now=now; }
+  });
+  await p.waitForFunction(()=>document.querySelector('#chartRecoveredLV').closest('.analytics-card').textContent.includes('0/5 (0%)'));
   assert.equal(await p.locator('#hfVisitReview tbody tr').count(),9);
   if(width>500){
     for(const [fn,ext] of [['exportAnalyticsExcel','xlsx'],['exportAllVisitsSPSS','csv'],['exportAnalyticsPDF','pdf']]){
@@ -74,7 +83,10 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
         const wb=X.read(bytes);
         assert.equal(wb.SheetNames.length,7);
         assert.match(wb.Sheets['HF returns'].B2.v,/1\/6/);
-        assert.equal(wb.Sheets['Paired change'].C2.v,'6/6');
+        assert.equal(wb.Sheets['Paired change'].C2.v,'5/5');
+        const summary=X.utils.sheet_to_json(wb.Sheets.Summary,{header:1});
+        assert.equal(summary.find(r=>r[0]==='Improved EF among all baseline HFrEF patients')[1],'0 (0%)');
+        assert.equal(summary.find(r=>r[0]==='Baseline HFrEF without repeat LVEF (status unknown)')[1],'1 (20%)');
       }
       if(process.env.HF_CAPTURE)fs.writeFileSync(path.join(process.env.HF_CAPTURE,'output.'+ext),bytes);
     }
