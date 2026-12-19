@@ -100,15 +100,20 @@ const assert=require('node:assert/strict');
 const recoveries=[
  rec({...EF,Recovered_LV:'No'},[{visitDate:'2026-04-01',V_Echo_EF:45}]),
  rec({...EF,Recovered_LV:'Yes'}),
- rec(EF,[{visitDate:'2026-04-01',V_Echo_EF:40}]),
- rec({...EF,Echo_EF:55},[{visitDate:'2026-04-01',V_Echo_EF:60}])
+ rec({...EF,Recovered_LV:'No'},[{visitDate:'2026-04-01',V_Recovered_LV:'Yes'}]),
+ rec({...EF,Echo_EF:49,Recovered_LV:'Yes',Extra_Admissions:JSON.stringify([{date:'2026-04-01',Recovered_LV:'No'}])}),
+ rec({...EF,Echo_EF:49,Recovered_LV:'Yes'},[{visitDate:'2026-04-01',V_Recovered_LV:'N/A'},{visitDate:'2026-05-01',V_Recovered_LV:''}]),
+ rec({...EF,Echo_EF:50,Recovered_LV:'Yes'}),
+ rec({Recovered_LV:'Yes'})
 ];
-assert.deepEqual({...CF.efRecoverySummary(recoveries)},{total:3,improved:1,notImproved:1,noFollowUp:1});
-assert.deepEqual({...CF.efRecoverySummary([])},{total:0,improved:0,notImproved:0,noFollowUp:0});
+assert.deepEqual({...CF.recordedRecoverySummary(recoveries)},{total:5,yes:2,no:2,unknown:1});
+assert.deepEqual({...CF.recordedRecoverySummary([])},{total:0,yes:0,no:0,unknown:0});
+assert.deepEqual({...CF.recordedRecoverySummary([rec({...EF,Recovered_LV:'No',Longitudinal_Outcome_Date:'2026-05-01'},[{visitDate:'2026-04-01',V_Recovered_LV:'Yes'}])])},{total:1,yes:0,no:1,unknown:0});
 const recoveryRows=CFX.stats(recoveries).rows;
-assert.equal(recoveryRows.find(r=>r.label==='Improved EF among all baseline HFrEF patients').value,'1 (33%)');
-assert.equal(recoveryRows.find(r=>r.label==='Improved EF among HFrEF with repeat LVEF').value,'1 (50%)');
-assert.equal(recoveryRows.find(r=>r.label==='Baseline HFrEF without repeat LVEF (status unknown)').value,'1 (33%)');
+assert.equal(recoveryRows.find(r=>r.label==='Marked recovered').value,'2 (40%)');
+assert.equal(recoveryRows.find(r=>r.label==='Marked not recovered').value,'2 (40%)');
+assert.equal(recoveryRows.find(r=>r.label==='Recovery status not recorded / N/A').value,'1 (20%)');
+assert.equal(recoveryRows.find(r=>r.label==='Formal HFimpEF among baseline LVEF ≤40% with repeat LVEF').value,'1 (100%)');
 const {HFMeasures:M}=ctx;
 const stay={Admission_HF_Related:'HF related',Admission_Date:'2024-01-01',Admission_Discharge_Date:'2024-01-03'};
 const end='2024-12-01';

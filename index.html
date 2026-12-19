@@ -3733,7 +3733,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 <div class="row g-3">
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-check-circle"></i> Quadruple Therapy · LVEF &lt;50%</div><div class="analytics-chart-wrap-sm"><canvas id="chartQuad"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-gauge-high"></i> GDMT at clinic target</div><div class="analytics-chart-wrap-sm"><canvas id="chartMaxGDMT"></canvas></div></div></div>
-                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> LV Recovery (HFimpEF) · All HFrEF Patients</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> LV Recovery (Registry-Entered) · Baseline LVEF &lt;50%</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-hand-holding-medical"></i> Treatment Compliance <small class="text-muted" style="font-weight:normal;font-size:0.7rem;">(latest visit)</small></div><div class="analytics-chart-wrap-sm"><canvas id="chartCompliance"></canvas></div></div></div>
                 </div>
             </div>
@@ -17794,17 +17794,37 @@ var CF = (function () {
     var improved = b.value <= 40 && later.some(function (o) { return o.value > 40 && o.value - b.value >= 10; });
     return { baseline: b, latest: ef[ef.length - 1], best: best, hfref: b.value <= 40, improved: improved, followUp: later.length > 0 };
   }
-  // Keep the rate and its missing-data categories identical across UI and exports.
-  function efRecoverySummary(records) {
-    var counts = { total: 0, improved: 0, notImproved: 0, noFollowUp: 0 };
+  // Use the latest saved status, never an inferred change in EF. For same-day
+  // records, prefer a visit, then an additional admission, then the patient record.
+  function latestRecoveryStatus(p, visits) {
+    p = p || {};
+    var latest = null;
+    function add(value, date, priority, updated) {
+      var status = s(value).trim().toLowerCase();
+      if (status !== 'yes' && status !== 'no' && status !== 'n/a') return;
+      var editedAt = Date.parse(updated || '') || 0;
+      if (!latest || date > latest.date || (date === latest.date &&
+          (priority > latest.priority || (priority === latest.priority && editedAt > latest.editedAt)))) {
+        latest = { status: status, date: date, priority: priority, editedAt: editedAt };
+      }
+    }
+    add(p.Recovered_LV, iso(p.Longitudinal_Outcome_Date) || iso(p.Admission_Date) || iso(p.Admission_Discharge_Date), 0);
+    parseExtraAdmissions(p).forEach(function (a) {
+      if (a) add(a.Recovered_LV, iso(a.date) || iso(a.Admission_Date) || iso(a.dischargeDate), 1, a.updatedAt || a.timestamp);
+    });
+    (visits || []).forEach(function (v) {
+      if (v) add(v.V_Recovered_LV, visitIso(v), 2, v.updatedAt || v.timestamp || v.createdAt);
+    });
+    return latest && latest.status === 'yes' ? 'yes' : latest && latest.status === 'no' ? 'no' : 'unknown';
+  }
+  function recordedRecoverySummary(records) {
+    var counts = { total: 0, yes: 0, no: 0, unknown: 0 };
     records.forEach(function (r) {
       if (!r.A) return;
-      var e = efImprovement(r.p, r.A);
-      if (!e.hfref) return;
+      var baseline = efImprovement(r.p, r.A).baseline;
+      if (!baseline || baseline.value >= 50) return;
       counts.total++;
-      if (e.improved) counts.improved++;
-      else if (e.followUp) counts.notImproved++;
-      else counts.noFollowUp++;
+      counts[latestRecoveryStatus(r.p, r.visits || r.A.visits)]++;
     });
     return counts;
   }
@@ -17851,7 +17871,7 @@ var CF = (function () {
     DRUGS: DRUGS, CLASS_LABEL: CLASS_LABEL, PILLARS: PILLARS, REASONS: REASONS, ACTIONS: ACTIONS, RULES: RULES, READMIT_BANDS: READMIT_BANDS,
     s: s, num: num, iso: iso, todayIso: todayIso, addDays: addDays, daysBetween: daysBetween, fmt: fmt, esc: esc,
     baseKey: baseKey, drugLabel: drugLabel, parseDose: parseDose, isIVDose: isIVDose, freqFromPreset: freqFromPreset, plausibility: plausibility,
-    readDrug: readDrug, doseText: doseText, pctTarget: pctTarget, gdmtTarget: gdmtTarget, gdmtEverReached: gdmtEverReached, undatedAdmission: undatedAdmission, echoAfterTarget: echoAfterTarget, vaccineStatus: vaccineStatus, lastEcho: lastEcho, lastRefill: lastRefill, deviceInfo: deviceInfo, pendingVaccines: pendingVaccines, efImprovement: efImprovement, efRecoverySummary: efRecoverySummary, ivIronEvents: ivIronEvents, pendingInvestigations: pendingInvestigations, INVEST: INVEST, targetFor: targetFor, targetCtx: targetCtx, TARGET_REF: TARGET_REF, TARGET_PEF: TARGET_PEF, presetsFor: presetsFor, nextPreset: nextPreset,
+    readDrug: readDrug, doseText: doseText, pctTarget: pctTarget, gdmtTarget: gdmtTarget, gdmtEverReached: gdmtEverReached, undatedAdmission: undatedAdmission, echoAfterTarget: echoAfterTarget, vaccineStatus: vaccineStatus, lastEcho: lastEcho, lastRefill: lastRefill, deviceInfo: deviceInfo, pendingVaccines: pendingVaccines, efImprovement: efImprovement, recordedRecoverySummary: recordedRecoverySummary, ivIronEvents: ivIronEvents, pendingInvestigations: pendingInvestigations, INVEST: INVEST, targetFor: targetFor, targetCtx: targetCtx, TARGET_REF: TARGET_REF, TARGET_PEF: TARGET_PEF, presetsFor: presetsFor, nextPreset: nextPreset,
     historicalGDMT: historicalGDMT, analyticFirstTarget: analyticFirstTarget,
     medSnapshots: medSnapshots, medHistory: medHistory, onClass: onClass, onPillar: onPillar,
     series: series, last: last, profile: profile, vitalStatus: vitalStatus, followUpStatus: followUpStatus,
@@ -20283,15 +20303,12 @@ var HFMeasures = (function(){
     var rt = ref.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length, pt = pef.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length;
     cfChartNote('chartMaxGDMT', 'Current status, living patients with a classified HF group (n=' + (ref.length + pef.length) + '). Any beta-blocker dose counts. LVEF &lt;50%: four pillars at target (' + rt + '/' + ref.length + '). LVEF ≥50%: SGLT2i, plus MRA if prescribed, at target (' + pt + '/' + pef.length + '). Targets: clinic dose sheets.');
     if (document.getElementById('chartRecoveredLV')) {
-      var recovery = CF.efRecoverySummary(d.map(function (p) { return {p:p,A:p._cf}; }));
-      var imp = [recovery.improved, recovery.notImproved, recovery.noFollowUp];
-      makeChart('chartRecoveredLV', 'doughnut', ['Improved EF', 'Not improved on repeat EF', 'No follow-up LVEF'], [{ data: imp, backgroundColor: ['#1d6f42', '#E53935', '#e9ecef'], borderWidth: 2 }], {});
-      var measured = imp[0] + imp[1];
-      function rate(k, n) { return k + '/' + n + ' (' + Math.round(k * 100 / n) + '%)'; }
-      var headline = recovery.total ? rate(imp[0], recovery.total) + ' of all HFrEF patients' : 'No patients with baseline LVEF ≤40%';
-      cfChartNote('chartRecoveredLV', '<b>' + headline + '</b>' +
-        (measured ? ' · ' + rate(imp[0], measured) + ' among patients with repeat LVEF' : ' · No evaluable repeat LVEF') +
-        ' · ' + imp[2] + ' without repeat LVEF (status unknown). Baseline LVEF ≤40%; improvement = a later LVEF &gt;40% and a rise of ≥10 percentage points. Clinician-entered recovery is reported separately in Table 2.');
+      var recovery = CF.recordedRecoverySummary(d.map(function (p) { return {p:p,A:p._cf,visits:p._visits}; }));
+      var values = [recovery.yes, recovery.no, recovery.unknown];
+      makeChart('chartRecoveredLV', 'doughnut', ['Marked recovered', 'Marked not recovered', 'Not recorded / N/A'], [{ data: values, backgroundColor: ['#1d6f42', '#E53935', '#e9ecef'], borderWidth: 2 }], {});
+      var headline = recovery.total ? recovery.yes + '/' + recovery.total + ' (' + Math.round(recovery.yes * 100 / recovery.total) + '%) marked recovered' : 'No patients with baseline LVEF &lt;50%';
+      cfChartNote('chartRecoveredLV', '<b>' + headline + '</b> · ' + recovery.no + ' marked not recovered · ' + recovery.unknown +
+        ' not recorded / N/A. Uses the latest saved “Recovered LV?” entry. Baseline LVEF &lt;50% defines the cohort only; repeat EF is not required.');
     }
     var cy = d.filter(function (p) { var v = p._latestVisit; return v && v.V_Compliance && String(v.V_Compliance).toLowerCase() === 'fully compliant'; }).length;
     var cTotal = d.filter(function (p) { return p._latestVisit && p._latestVisit.V_Compliance; }).length;
@@ -20833,12 +20850,15 @@ var CFX = (function () {
     row('Clinic target now (any beta-blocker dose)', red.filter(function (x) { return x.c.calc_GDMT_At_Target === 1; }).length, rn);
     row('Maximum GDMT doses reached (ever)', red.filter(function (x) { return x.c.calc_Max_GDMT === 1; }).length, rn);
     row('Pillars per patient (mean ± SD)', ms(red.map(function (x) { return x.c.calc_GDMT_Pillars; })));
-    var recovery = CF.efRecoverySummary(recs);
-    sec('LV recovery (HFimpEF)');
-    row('Improved EF among all baseline HFrEF patients', recovery.improved, recovery.total,
-      'First LVEF ≤40%; later LVEF >40% and rise ≥10 percentage points. Patients without repeat LVEF remain in the denominator.');
-    row('Improved EF among HFrEF with repeat LVEF', recovery.improved, recovery.improved + recovery.notImproved);
-    row('Baseline HFrEF without repeat LVEF (status unknown)', recovery.noFollowUp, recovery.total);
+    var recovery = CF.recordedRecoverySummary(recs);
+    sec('Registry-entered LV recovery (baseline LVEF <50%)');
+    row('Marked recovered', recovery.yes, recovery.total,
+      'Uses latest saved Recovered LV? status. Denominator n=' + recovery.total + ' includes missing and N/A statuses. Repeat LVEF is not required.');
+    row('Marked not recovered', recovery.no, recovery.total);
+    row('Recovery status not recorded / N/A', recovery.unknown, recovery.total);
+    var hfr = C.filter(function (x) { return x.c.calc_HFrEF_Baseline === 1 && x.c.calc_HFimpEF !== ''; });
+    row('Formal HFimpEF among baseline LVEF ≤40% with repeat LVEF', hfr.filter(function (x) { return x.c.calc_HFimpEF === 1; }).length, hfr.length,
+      'Separate EF-derived measure; not used to calculate registry-entered LV recovery.');
     st.measures=HFMeasures.summarise(recs);
     st.measures.forEach(block=>{
       sec(block.title);
