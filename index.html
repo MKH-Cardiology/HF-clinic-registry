@@ -3733,7 +3733,7 @@ label.cf-ai-filled{background:#fffbe6;border-radius:4px;box-shadow:0 0 0 2px #fa
                 <div class="row g-3">
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-check-circle"></i> Quadruple Therapy · LVEF &lt;50%</div><div class="analytics-chart-wrap-sm"><canvas id="chartQuad"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-gauge-high"></i> GDMT at clinic target</div><div class="analytics-chart-wrap-sm"><canvas id="chartMaxGDMT"></canvas></div></div></div>
-                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> Improved EF · baseline LVEF ≤40%</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-heart-circle-check"></i> LV Recovery (HFimpEF) · All HFrEF Patients</div><div class="analytics-chart-wrap-sm"><canvas id="chartRecoveredLV"></canvas></div></div></div>
                     <div class="col-12 col-md-6"><div class="analytics-card"><div class="analytics-card-title"><i class="fa fa-hand-holding-medical"></i> Treatment Compliance <small class="text-muted" style="font-weight:normal;font-size:0.7rem;">(latest visit)</small></div><div class="analytics-chart-wrap-sm"><canvas id="chartCompliance"></canvas></div></div></div>
                 </div>
             </div>
@@ -17794,6 +17794,20 @@ var CF = (function () {
     var improved = b.value <= 40 && later.some(function (o) { return o.value > 40 && o.value - b.value >= 10; });
     return { baseline: b, latest: ef[ef.length - 1], best: best, hfref: b.value <= 40, improved: improved, followUp: later.length > 0 };
   }
+  // Keep the rate and its missing-data categories identical across UI and exports.
+  function efRecoverySummary(records) {
+    var counts = { total: 0, improved: 0, notImproved: 0, noFollowUp: 0 };
+    records.forEach(function (r) {
+      if (!r.A) return;
+      var e = efImprovement(r.p, r.A);
+      if (!e.hfref) return;
+      counts.total++;
+      if (e.improved) counts.improved++;
+      else if (e.followUp) counts.notImproved++;
+      else counts.noFollowUp++;
+    });
+    return counts;
+  }
   function undatedAdmission(p) {
     p = p || {};
     var has = !!(snapshotFrom(p, 'A_') || legacySnapshot(p)) || ['Lab_K', 'Lab_Creat', 'Lab_eGFR', 'Lab_BNP', 'Lab_Hb', 'Admission_Reason'].some(function (k) { return s(p[k]); });
@@ -17837,7 +17851,7 @@ var CF = (function () {
     DRUGS: DRUGS, CLASS_LABEL: CLASS_LABEL, PILLARS: PILLARS, REASONS: REASONS, ACTIONS: ACTIONS, RULES: RULES, READMIT_BANDS: READMIT_BANDS,
     s: s, num: num, iso: iso, todayIso: todayIso, addDays: addDays, daysBetween: daysBetween, fmt: fmt, esc: esc,
     baseKey: baseKey, drugLabel: drugLabel, parseDose: parseDose, isIVDose: isIVDose, freqFromPreset: freqFromPreset, plausibility: plausibility,
-    readDrug: readDrug, doseText: doseText, pctTarget: pctTarget, gdmtTarget: gdmtTarget, gdmtEverReached: gdmtEverReached, undatedAdmission: undatedAdmission, echoAfterTarget: echoAfterTarget, vaccineStatus: vaccineStatus, lastEcho: lastEcho, lastRefill: lastRefill, deviceInfo: deviceInfo, pendingVaccines: pendingVaccines, efImprovement: efImprovement, ivIronEvents: ivIronEvents, pendingInvestigations: pendingInvestigations, INVEST: INVEST, targetFor: targetFor, targetCtx: targetCtx, TARGET_REF: TARGET_REF, TARGET_PEF: TARGET_PEF, presetsFor: presetsFor, nextPreset: nextPreset,
+    readDrug: readDrug, doseText: doseText, pctTarget: pctTarget, gdmtTarget: gdmtTarget, gdmtEverReached: gdmtEverReached, undatedAdmission: undatedAdmission, echoAfterTarget: echoAfterTarget, vaccineStatus: vaccineStatus, lastEcho: lastEcho, lastRefill: lastRefill, deviceInfo: deviceInfo, pendingVaccines: pendingVaccines, efImprovement: efImprovement, efRecoverySummary: efRecoverySummary, ivIronEvents: ivIronEvents, pendingInvestigations: pendingInvestigations, INVEST: INVEST, targetFor: targetFor, targetCtx: targetCtx, TARGET_REF: TARGET_REF, TARGET_PEF: TARGET_PEF, presetsFor: presetsFor, nextPreset: nextPreset,
     historicalGDMT: historicalGDMT, analyticFirstTarget: analyticFirstTarget,
     medSnapshots: medSnapshots, medHistory: medHistory, onClass: onClass, onPillar: onPillar,
     series: series, last: last, profile: profile, vitalStatus: vitalStatus, followUpStatus: followUpStatus,
@@ -20097,8 +20111,13 @@ var HFMeasures = (function(){
     };
   }
   window.cfMedFlags = cfMedFlags;
-  let generation=0;
+  let generation=0, analyticsStartedAt=0;
+  if (document.addEventListener) document.addEventListener('visibilitychange', function () {
+    var page = document.getElementById('pageAnalytics');
+    if (!document.hidden && page && page.classList.contains('active') && Date.now() - analyticsStartedAt >= 60000) window.loadAnalytics();
+  });
   window.loadAnalytics = function () {
+    analyticsStartedAt=Date.now();
     const token=++generation;
     document.getElementById('analyticsSpinner').textContent='Loading analytics…';
     document.getElementById('analyticsUpdateTime').textContent='';
@@ -20263,21 +20282,16 @@ var HFMeasures = (function(){
     makeChart('chartMaxGDMT', 'doughnut', ['Clinic target reached', 'Remaining gaps explained', 'Below target or missing'], [{ data: m, backgroundColor: ['#16a085', '#1E88E5', '#e9ecef'], borderWidth: 2 }], {});
     var rt = ref.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length, pt = pef.filter(function (p) { return p._cfTarget && p._cfTarget.reached; }).length;
     cfChartNote('chartMaxGDMT', 'Current status, living patients with a classified HF group (n=' + (ref.length + pef.length) + '). Any beta-blocker dose counts. LVEF &lt;50%: four pillars at target (' + rt + '/' + ref.length + '). LVEF ≥50%: SGLT2i, plus MRA if prescribed, at target (' + pt + '/' + pef.length + '). Targets: clinic dose sheets.');
-    // the remaining two charts are unchanged from the original page
-    // Improved EF among HFrEF patients only (baseline LVEF <=40%)
-    var imp = [0, 0, 0], hr = 0;
-    d.forEach(function (p) {
-      if (!p._cf) return;
-      var e = CF.efImprovement(p, p._cf);
-      if (!e.hfref) return;
-      hr++;
-      if (e.improved) imp[0]++; else if (e.followUp) imp[1]++; else imp[2]++;
-    });
     if (document.getElementById('chartRecoveredLV')) {
-      makeChart('chartRecoveredLV', 'doughnut', ['Improved EF', 'Not improved', 'No follow-up LVEF'], [{ data: imp, backgroundColor: ['#1d6f42', '#E53935', '#e9ecef'], borderWidth: 2 }], {});
-      const measured=imp[0]+imp[1];
-      cfChartNote('chartRecoveredLV','<b>'+(measured?imp[0]+'/'+measured+' ('+Math.round(imp[0]*100/measured)+'%) improved':'No evaluable pairs')+
-        '</b> · '+imp[2]+' without repeat EF. First EF ≤40%, then a later EF &gt;40% with a rise of ≥10 points. Table 2 also shows clinician-entered recovery.');
+      var recovery = CF.efRecoverySummary(d.map(function (p) { return {p:p,A:p._cf}; }));
+      var imp = [recovery.improved, recovery.notImproved, recovery.noFollowUp];
+      makeChart('chartRecoveredLV', 'doughnut', ['Improved EF', 'Not improved on repeat EF', 'No follow-up LVEF'], [{ data: imp, backgroundColor: ['#1d6f42', '#E53935', '#e9ecef'], borderWidth: 2 }], {});
+      var measured = imp[0] + imp[1];
+      function rate(k, n) { return k + '/' + n + ' (' + Math.round(k * 100 / n) + '%)'; }
+      var headline = recovery.total ? rate(imp[0], recovery.total) + ' of all HFrEF patients' : 'No patients with baseline LVEF ≤40%';
+      cfChartNote('chartRecoveredLV', '<b>' + headline + '</b>' +
+        (measured ? ' · ' + rate(imp[0], measured) + ' among patients with repeat LVEF' : ' · No evaluable repeat LVEF') +
+        ' · ' + imp[2] + ' without repeat LVEF (status unknown). Baseline LVEF ≤40%; improvement = a later LVEF &gt;40% and a rise of ≥10 percentage points. Clinician-entered recovery is reported separately in Table 2.');
     }
     var cy = d.filter(function (p) { var v = p._latestVisit; return v && v.V_Compliance && String(v.V_Compliance).toLowerCase() === 'fully compliant'; }).length;
     var cTotal = d.filter(function (p) { return p._latestVisit && p._latestVisit.V_Compliance; }).length;
@@ -20819,8 +20833,12 @@ var CFX = (function () {
     row('Clinic target now (any beta-blocker dose)', red.filter(function (x) { return x.c.calc_GDMT_At_Target === 1; }).length, rn);
     row('Maximum GDMT doses reached (ever)', red.filter(function (x) { return x.c.calc_Max_GDMT === 1; }).length, rn);
     row('Pillars per patient (mean ± SD)', ms(red.map(function (x) { return x.c.calc_GDMT_Pillars; })));
-    var hfr = C.filter(function (x) { return x.c.calc_HFrEF_Baseline === 1 && x.c.calc_HFimpEF !== ''; });
-    row('Improved EF (first LVEF ≤40% with later measurement)', hfr.filter(function (x) { return x.c.calc_HFimpEF === 1; }).length, hfr.length);
+    var recovery = CF.efRecoverySummary(recs);
+    sec('LV recovery (HFimpEF)');
+    row('Improved EF among all baseline HFrEF patients', recovery.improved, recovery.total,
+      'First LVEF ≤40%; later LVEF >40% and rise ≥10 percentage points. Patients without repeat LVEF remain in the denominator.');
+    row('Improved EF among HFrEF with repeat LVEF', recovery.improved, recovery.improved + recovery.notImproved);
+    row('Baseline HFrEF without repeat LVEF (status unknown)', recovery.noFollowUp, recovery.total);
     st.measures=HFMeasures.summarise(recs);
     st.measures.forEach(block=>{
       sec(block.title);
