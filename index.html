@@ -4307,7 +4307,7 @@ var ADMISSION_MED_GROUPS = VISIT_MED_GROUPS.map(function(group){
     };
 });
 ADMISSION_MED_GROUPS.find(function(g){return g.meds.some(function(m){return m.id==='A_Cordarone';});})
-    .meds.splice(1,0,{id:'A_Amiodarone_IV',label:'Amiodarone (IV infusion)',doses:[],acuteInfusion:true});
+    .meds.splice(1,0,{id:'A_Amiodarone_IV',label:'Amiodarone (IV infusion)',doses:['900 mg','1200 mg','2400 mg'],acuteInfusion:true});
 var ADMISSION_MED_LIST=[];
 ADMISSION_MED_GROUPS.forEach(function(g){g.meds.forEach(function(m){ADMISSION_MED_LIST.push(m);});});
 ADMISSION_MED_LIST.forEach(function(m){if(m.id==='A_Furosemide'){["20 mg IV BID", "40 mg IV BID", "40 mg IV TID", "80 mg IV BID", "80 mg IV TID", "120 mg IV BID", "Infusion 5 mg/h", "Infusion 10 mg/h", "Infusion 20 mg/h"].forEach(function(d){if(m.doses.indexOf(d)<0)m.doses.push(d);});}});
@@ -6892,6 +6892,11 @@ function _extraSectionFilled(grp, adm){
 //            .field-tint.collapsible.tint-bnp                 (Complications)
 //            .field-tint.collapsible.tint-plan                (Outcomes)
 // Data format (the EXTRA_ADM_SCHEMA keys) is unchanged.
+function _extraNdcProgress(grp, adm){
+    var items=grp.fields.filter(function(f){return f.k.indexOf('NDC_')===0 && f.t==='sel';});
+    var done=items.filter(function(f){return adm[f.k]==='Yes'||adm[f.k]==='N/A';}).length;
+    return {done:done,total:items.length};
+}
 function _extraAdmCardHtml(adm, idx){
     var num=idx+2; // Admission #1 is the main Step-3 block
     var summary=[];
@@ -6954,6 +6959,10 @@ function _extraAdmCardHtml(adm, idx){
         h+='<div class="field-tint collapsible '+(grp.tint||'')+(expanded?' expanded':'')+'" id="'+gid+'">';
         h+='<div class="ft-head" onclick="toggleExtraAdmSection(\''+gid+'\')">';
         h+='<i class="fa '+grp.icon+'"></i><span>'+grp.sec+'</span>';
+        if(grp.sec==='Nurse Discharge Education Checklist'){
+            var ndc=_extraNdcProgress(grp,adm);
+            h+='<span class="cf-ndc-prog'+(ndc.total&&ndc.done===ndc.total?' ok':'')+'">'+ndc.done+'/'+ndc.total+'</span>';
+        }
         h+='<i class="fa fa-chevron-right ft-chev ms-auto"></i>';
         h+='</div>';
         h+='<div class="ft-body" id="'+gid+'_body">'+_extraSectionBodyHtml(grp, adm, idx)+'</div>';
@@ -7273,6 +7282,12 @@ function _refreshExtraAdmBadge(idx, field){
         var filled=_extraSectionFilled(grp, adm);
         var sec=document.getElementById('eaSec_'+idx+'_'+gi);
         if(sec){
+            var ndcBadge=sec.querySelector('.cf-ndc-prog');
+            if(ndcBadge&&grp.sec==='Nurse Discharge Education Checklist'){
+                var ndc=_extraNdcProgress(grp,adm);
+                ndcBadge.textContent=ndc.done+'/'+ndc.total;
+                ndcBadge.classList.toggle('ok',ndc.total>0&&ndc.done===ndc.total);
+            }
             var badge=sec.querySelector('.ft-filled');
             if(badge){
                 badge.textContent=filled+' filled';
@@ -10061,7 +10076,7 @@ function _fillAdmissionFromSchema(rec,data){
             rec[f.k]=_readAdmissionSchemaValue(data,f.k);
         });
     });
-    ['A_Amiodarone_IV_Status','A_Amiodarone_IV_Custom','A_Amiodarone_IV_Freq'].forEach(function(k){
+    ['A_Amiodarone_IV_Status','A_Amiodarone_IV','A_Amiodarone_IV_Custom','A_Amiodarone_IV_Freq','A_Amiodarone_IV_Change'].forEach(function(k){
         rec[k]=_readAdmissionSchemaValue(data,k);
     });
     return rec;
@@ -10301,7 +10316,7 @@ function buildAdmissionDetailHTML(adm){
             if(f.t==='fullmeds'){
                 var iv=adm.A_Amiodarone_IV_Status;
                 if(iv==='Yes'||iv==='Stopped'){
-                    rows+='<tr><td>Amiodarone (IV infusion)</td><td><strong>'+_esc(iv==='Stopped'?iv:[adm.A_Amiodarone_IV_Custom,adm.A_Amiodarone_IV_Freq].filter(Boolean).join(' · ')||'Recorded')+'</strong></td></tr>';
+                    rows+='<tr><td>Amiodarone (IV infusion)</td><td><strong>'+_esc(iv==='Stopped'?iv:[adm.A_Amiodarone_IV,adm.A_Amiodarone_IV_Custom,adm.A_Amiodarone_IV_Freq].filter(Boolean).join(' · ')||'Recorded')+'</strong></td></tr>';
                 }
                 return;
             }
