@@ -9173,7 +9173,7 @@ function _commitNewVisitInline(){
     var batch=db.batch();
     if(nextAppt)visitData.V_Next_Appt_Set=nextAppt;
     batch.set(visitRef,visitData);
-    if(nextAppt)batch.update(patientRef,{Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||''});
+    if(nextAppt)batch.update(patientRef,{Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||'',lastEditAt:visitData.timestamp,lastEditBy:visitData.addedBy,lastEditDoctor:visitData.addedDoctor});
     return batch.commit().then(function(){
             if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(pid);
             // Mirror Next_Appt onto the patient doc so the calendar / 14-day panel pick it up
