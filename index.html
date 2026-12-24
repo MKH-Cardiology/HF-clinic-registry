@@ -8793,42 +8793,45 @@ function clearSearchResults(){
 }
 function showPopup(type,title,msg){var old=document.getElementById("popOv");if(old)old.remove();var color=type==="success"?"#28a745":type==="delete"?"#dc3545":"#ffc107",icon=type==="success"?"fa-check-circle":type==="delete"?"fa-trash-alt":"fa-exclamation-triangle";var ov=document.createElement("div");ov.id="popOv";ov.className="modal-overlay";ov.innerHTML="<div class='modal-box'><div class='modal-icon' style='background:"+color+";width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;'><i class='fa-solid "+icon+"' style='color:#fff;font-size:1.2rem;'></i></div><h4 style='color:"+color+"'>"+title+"</h4><p class='text-muted'>"+msg+"</p><button class='btn btn-dark w-100' onclick='this.parentElement.parentElement.remove()'>OK</button></div>";document.body.appendChild(ov);}
 
+var _visitSaveInFlight=false;
+function _runVisitSave(work){
+    if(_visitSaveInFlight)return Promise.resolve(false);
+    _visitSaveInFlight=true;
+    var btns=['submitBtn','visitSaveBtn','visitCancelBtn'].map(function(id){return document.getElementById(id);}).filter(Boolean);
+    btns.forEach(function(b){b.disabled=true;});
+    return Promise.resolve().then(work).catch(function(e){
+        showPopup("error","Visit not saved",String(e.message||e).replace(/</g,'&lt;'));return false;
+    }).finally(function(){
+        _visitSaveInFlight=false;
+        btns.forEach(function(b){b.disabled=typeof _ecgPendingUploadCount!=='undefined'&&_ecgPendingUploadCount>0;});
+    });
+}
+function _activeVisitPatientId(){
+    if(currentPatientId&&editingDocId&&currentPatientId!==editingDocId)throw new Error('Patient record changed. Reopen the intended patient and visit.');
+    return editingDocId||currentPatientId;
+}
 function savePatient(){
-    // ----- VISIT AUTO-COMMIT FIX -----
-    // If the user has typed a Visit Date in step 9 and presses "Save Patient" without
-    // clicking "Add Visit to Patient Record" first, persist that visit anyway.
-    // - If editingVisitId is set → update the existing visit
-    // - Else if Visit_Date is filled and we're editing an existing patient → add new visit
-    // We chain the patient save AFTER the visit write completes so loadVisits can refresh
-    // properly; otherwise the patient save fires before the visit lands and the user
-    // sees a "Saved" panel without their visit recorded.
-    var pendingVisitPromise = null;
-    var vd = document.getElementById('Visit_Date');
-    var visitDateValue = (vd && vd.value) || '';
-    if (typeof editingVisitId !== 'undefined' && editingVisitId && visitDateValue) {
-        // Updating an existing visit
-        var nextAppt = (document.getElementById('Next_Appt')||{}).value || '';
-        return Promise.resolve().then(function(){
-            return _commitVisitInline(nextAppt);
-        }).then(function(){
-            return _savePatientCore(Boolean(nextAppt));
-        }).catch(function(e){
-            showPopup("error","Visit not saved",e.message);
+    if(_visitSaveInFlight)return;
+    var visitDateValue=(document.getElementById('Visit_Date')||{}).value||'';
+    if(editingVisitId&&!visitDateValue){showPopup("error","Visit not saved","Enter the existing visit date before saving.");return;}
+    if(editingVisitId||(visitDateValue&&editingDocId)){
+        return _runVisitSave(function(){
+            var pid=_activeVisitPatientId();
+            if(!pid)throw new Error('Reopen the patient before saving the visit.');
+            var nextAppt=(document.getElementById('Next_Appt')||{}).value||'';
+            return (editingVisitId?_commitVisitInline(nextAppt):_commitNewVisitInline()).then(function(saved){
+                if(_activeVisitPatientId()!==pid)throw new Error('Visit was saved, but the patient form changed. Reopen the patient before updating it.');
+                editingVisitId=saved.id;
+                var vb=document.getElementById('visitSaveBtn');if(vb)vb.innerHTML='<i class="fa fa-save"></i> UPDATE VISIT';
+                var cb=document.getElementById('visitCancelBtn');if(cb)cb.style.display='block';
+                if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(pid,saved.data,false);
+                loadVisits(pid);
+                if(typeof loadMainAlerts==='function')loadMainAlerts();
+                return _savePatientCore(true);
+            });
         });
-    } else if (visitDateValue && (typeof editingDocId !== 'undefined' && editingDocId)) {
-        // Adding a NEW visit silently as part of patient save
-        try { pendingVisitPromise = _commitNewVisitInline(); } catch(e){ console.warn('Inline visit add failed', e); }
     }
-    // If we kicked off a visit write, wait for it to settle before continuing the patient save
-    // so the visits subcollection is up to date by the time the success panel appears.
-    if (pendingVisitPromise && typeof pendingVisitPromise.then === 'function') {
-        pendingVisitPromise.then(function(){ _savePatientCore(); }).catch(function(e){
-            console.warn('Visit save before patient save failed:', e);
-            _savePatientCore(); // continue anyway so the patient itself isn't blocked
-        });
-        return;
-    }
-    _savePatientCore();
+    return _savePatientCore();
 }
 
 function _savePatientCore(visitAppointmentSaved){
@@ -9089,8 +9092,14 @@ function _hideSaveSuccessPanel(){
 function _updateExistingVisitAndAppointment(patientId, visitId, visitData, nextAppt){
     var patientRef = db.collection("patients").doc(patientId);
     var visitRef = patientRef.collection("visits").doc(visitId);
-    // A blank date is not a cancellation; keep any current appointment intact.
-    if(!nextAppt)return visitRef.update(visitData);
+    // Blank is not a cancellation; preserve the original booking.
+    if(!nextAppt){delete visitData.V_Next_Appt_Set;return visitRef.update(visitData);}
+    var oldVisit=(visits||[]).find(function(v){return v.id===visitId;});
+    if(oldVisit && (visits||[]).some(function(v){return _normalizeDisplayDate(v.visitDate)>_normalizeDisplayDate(oldVisit.visitDate);}) &&
+       _normalizeDisplayDate(oldVisit.V_Next_Appt_Set)===nextAppt &&
+       String(oldVisit.Next_Appt_Clinic||'')===String(visitData.Next_Appt_Clinic||'')){
+        visitData.V_Next_Appt_Set=nextAppt;return visitRef.update(visitData);
+    }
     visitData.V_Next_Appt_Set = nextAppt;
     var appointment = {
         Next_Appt:nextAppt,
@@ -9108,11 +9117,11 @@ function _updateExistingVisitAndAppointment(patientId, visitId, visitData, nextA
 }
 
 function _commitVisitInline(nextAppt){
-    if(!editingVisitId) return null;
-    var pid = currentPatientId || editingDocId;
-    if(!pid) return null;
+    if(!editingVisitId) throw new Error('No existing visit is open.');
+    var pid = _activeVisitPatientId();
+    if(!pid) throw new Error('No patient loaded.');
     var vDate = (document.getElementById('Visit_Date')||{}).value || '';
-    if(!vDate) return null;
+    if(!vDate) throw new Error('Please enter the visit date.');
     var visitData = {};
     if(typeof onVaccNotesChange==='function')onVaccNotesChange();
     if(typeof VACCINES!=='undefined'){VACCINES.forEach(function(vac){if(typeof onVaccDateChange==='function')onVaccDateChange(vac.id);});}
@@ -9121,7 +9130,6 @@ function _commitVisitInline(nextAppt){
     if(typeof syncVisitServiceFlags==='function')syncVisitServiceFlags();
     document.querySelectorAll('[id^="V_"]').forEach(function(el){ if(el.id && el.type!=='file') visitData[el.id] = el.value; });
     if(typeof applyBaselineHeightToVisitData==='function')applyBaselineHeightToVisitData(visitData);
-    if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(pid,visitData,false);
     visitData.visitDate = vDate;
     visitData.visitType = (document.getElementById('Visit_Type')||{}).value || 'Routine';
     var _nan1=document.getElementById('Next_Appt_Notes'); if(_nan1) visitData.Next_Appt_Notes=_nan1.value||''; visitData.Next_Appt_Clinic=(document.getElementById('Next_Appt_Clinic')||{}).value||'';
@@ -9132,7 +9140,7 @@ function _commitVisitInline(nextAppt){
     return _updateExistingVisitAndAppointment(pid,visitId,visitData,nextAppt)
         .then(function(){
             if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(pid);
-            return writeAuditEntry(pid, {action:'visit_edit', changes:[], note:'Visit '+visitId+' edited (via Save Patient, '+vDate+')'});
+            return writeAuditEntry(pid,{action:'visit_edit',changes:[],note:'Visit '+visitId+' edited (date '+vDate+')'}).then(function(){return {id:visitId,data:visitData};});
         });
     // We do NOT clear the visit form here — the patient save itself triggers resetForm() on success.
 }
@@ -9140,10 +9148,10 @@ function _commitVisitInline(nextAppt){
 // Adds a NEW visit silently when the user fills Visit_Date but presses "Save Patient"
 // instead of "Add Visit to Patient Record". Returns a Promise so savePatient can chain.
 function _commitNewVisitInline(){
-    var pid = currentPatientId || editingDocId;
-    if(!pid) return null;
+    var pid = _activeVisitPatientId();
+    if(!pid) throw new Error('No patient loaded.');
     var vDate = (document.getElementById('Visit_Date')||{}).value || '';
-    if(!vDate) return null;
+    if(!vDate) throw new Error('Please enter the visit date.');
     // Don't double-add if we're already editing an existing visit (handled by _commitVisitInline)
     if(typeof editingVisitId !== 'undefined' && editingVisitId) return null;
     var visitData = {};
@@ -9154,7 +9162,6 @@ function _commitNewVisitInline(){
     if(typeof syncVisitServiceFlags==='function')syncVisitServiceFlags();
     document.querySelectorAll('[id^="V_"]').forEach(function(el){ if(el.id && el.type!=='file') visitData[el.id] = el.value; });
     if(typeof applyBaselineHeightToVisitData==='function')applyBaselineHeightToVisitData(visitData);
-    if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(pid,visitData,false);
     visitData.visitDate = vDate;
     visitData.visitType = (document.getElementById('Visit_Type')||{}).value || 'Routine';
     var _nan2=document.getElementById('Next_Appt_Notes'); if(_nan2) visitData.Next_Appt_Notes=_nan2.value||''; visitData.Next_Appt_Clinic=(document.getElementById('Next_Appt_Clinic')||{}).value||'';
@@ -9162,76 +9169,42 @@ function _commitNewVisitInline(){
     visitData.addedBy = _currentAuditUser();
     visitData.addedDoctor = _currentDoctorSelection();
     var nextAppt = (document.getElementById('Next_Appt')||{}).value || '';
-    return db.collection("patients").doc(pid).collection("visits").add(visitData)
-        .then(function(ref){
+    var patientRef=db.collection("patients").doc(pid), visitRef=patientRef.collection("visits").doc();
+    var batch=db.batch();
+    if(nextAppt)visitData.V_Next_Appt_Set=nextAppt;
+    batch.set(visitRef,visitData);
+    if(nextAppt)batch.update(patientRef,{Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||''});
+    return batch.commit().then(function(){
             if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(pid);
             // Mirror Next_Appt onto the patient doc so the calendar / 14-day panel pick it up
             if(nextAppt){
-                db.collection("patients").doc(pid).update({Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||''});
                 if(typeof PC === 'object' && PC[pid]) { PC[pid].Next_Appt = nextAppt; PC[pid].Next_Appt_Clinic = visitData.Next_Appt_Clinic||''; }
             }
-            return writeAuditEntry(pid, {action:'visit_add', changes:[], note:'Visit added on '+vDate+' ('+visitData.visitType+') — via Save Patient'});
-        })
-        .catch(function(e){ console.warn('Inline new visit save failed:', e.message); });
+            return writeAuditEntry(pid,{action:'visit_add',changes:[],note:'Visit added on '+vDate+' ('+visitData.visitType+')'}).then(function(){return {id:visitRef.id,data:visitData};});
+        });
 }
 
 function saveVisit(){
+    if(_visitSaveInFlight)return;
     if(!currentPatientId&&!editingDocId){showPopup("error","Error","Please save patient data first before adding visits.");return;}
-    // Ensure the vaccination hidden fields reflect the visible controls
-    if(typeof onVaccNotesChange==='function')onVaccNotesChange();
-    if(typeof VACCINES!=='undefined'){VACCINES.forEach(function(vac){if(typeof onVaccDateChange==='function')onVaccDateChange(vac.id);});}
-    if(typeof syncVisitDeviceInfo==='function')syncVisitDeviceInfo();
-    if(typeof syncVisitProcedures==='function')syncVisitProcedures();
-    if(typeof syncVisitServiceFlags==='function')syncVisitServiceFlags();
-    var patientId=currentPatientId||editingDocId,visitData={},visitDate=document.getElementById("Visit_Date").value,nextAppt=document.getElementById("Next_Appt").value;
-    if(!visitDate){showPopup("error","Error","Please enter visit date.");return;}
-    document.querySelectorAll('[id^="V_"]').forEach(function(el){if(el.id&&el.type!=='file')visitData[el.id]=el.value;});
-    if(typeof applyBaselineHeightToVisitData==='function')applyBaselineHeightToVisitData(visitData);
-    if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(patientId,visitData,false);
-    visitData.visitDate=visitDate;visitData.visitType=document.getElementById("Visit_Type").value;
-    // Capture Next Appointment Notes on the visit record (the date itself mirrors onto the patient doc below)
-    var _nextApptNotesEl=document.getElementById("Next_Appt_Notes");
-    if(_nextApptNotesEl) visitData.Next_Appt_Notes=_nextApptNotesEl.value||'';
-    visitData.Next_Appt_Clinic=(document.getElementById('Next_Appt_Clinic')||{}).value||'';
-    if(editingVisitId){
-        // UPDATE existing visit
-        visitData.lastEditAt = new Date().toISOString();
-        visitData.lastEditBy = _currentAuditUser();
-        visitData.lastEditDoctor = _currentDoctorSelection();
-        _updateExistingVisitAndAppointment(patientId,editingVisitId,visitData,nextAppt).then(function(){
-            if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(patientId);
-            if(typeof persistFixedHeightForPatient==='function')persistFixedHeightForPatient(patientId, visitData.V_Height);
-            if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(patientId,visitData,true);
-            writeAuditEntry(patientId, {action:'visit_edit', changes:[], note:'Visit '+editingVisitId+' edited (date '+visitDate+')'});
-            showPopup("success","Visit Updated!","Changes saved successfully.");
-            editingVisitId = null;
-            clearVisitForm();loadVisits(patientId);
-            // Refresh main page alerts so calendar / 14-day panel pick up the new appointment
+    if(!(document.getElementById("Visit_Date")||{}).value){showPopup("error","Error","Please enter visit date.");return;}
+    return _runVisitSave(function(){
+        var pid=_activeVisitPatientId(), visitId=editingVisitId;
+        var nextAppt=(document.getElementById('Next_Appt')||{}).value||'';
+        return (visitId?_commitVisitInline(nextAppt):_commitNewVisitInline()).then(function(saved){
+            if(_activeVisitPatientId()!==pid||editingVisitId!==visitId)return;
+            var visitData=saved.data;
+            if(typeof persistFixedHeightForPatient==='function')persistFixedHeightForPatient(pid,visitData.V_Height);
+            if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(pid,visitData,true);
+            showPopup("success",visitId?"Visit Updated!":"Visit Added!","Changes saved successfully.");
+            clearVisitForm();loadVisits(pid);
             if(typeof loadMainAlerts==='function')loadMainAlerts();
-        }).catch(function(e){showPopup("error","Error",e.message);});
-    } else {
-        // ADD new visit
-        visitData.timestamp=new Date().toISOString();
-        visitData.addedBy = _currentAuditUser();
-        visitData.addedDoctor = _currentDoctorSelection();
-        db.collection("patients").doc(patientId).collection("visits").add(visitData).then(function(){
-            if(typeof _invalidateRegistryVisitCache==='function')_invalidateRegistryVisitCache(patientId);
-            if(typeof persistFixedHeightForPatient==='function')persistFixedHeightForPatient(patientId, visitData.V_Height);
-            if(typeof mirrorLongitudinalOutcomesFromVisit==='function')mirrorLongitudinalOutcomesFromVisit(patientId,visitData,true);
-            if(nextAppt){
-                db.collection("patients").doc(patientId).update({Next_Appt:nextAppt,Next_Appt_Clinic:visitData.Next_Appt_Clinic||'',lastEditAt:new Date().toISOString(),lastEditBy:_currentAuditUser(),lastEditDoctor:_currentDoctorSelection()});
-                if(PC[patientId]){PC[patientId].Next_Appt=nextAppt;PC[patientId].Next_Appt_Clinic=visitData.Next_Appt_Clinic||'';}
-            }
-            writeAuditEntry(patientId, {action:'visit_add', changes:[], note:'Visit added on '+visitDate+' ('+visitData.visitType+')'});
-            showPopup("success","Visit Added!","Follow-up visit saved successfully.");
-            clearVisitForm();loadVisits(patientId);
-            // Refresh main page alerts so calendar / 14-day panel pick up the new appointment
-            if(typeof loadMainAlerts==='function')loadMainAlerts();
-        }).catch(function(e){showPopup("error","Error",e.message);});
-    }
+        });
+    });
 }
 
 function editVisit(visitId){
+    if(_visitSaveInFlight)return;
     var v = visits.filter(function(x){return x.id===visitId;})[0];
     if(!v){showPopup("error","Error","Visit not found.");return;}
     editingVisitId = visitId;
@@ -9243,7 +9216,8 @@ function editVisit(visitId){
     });
     if(typeof syncVisitHeightFromBaseline==='function')syncVisitHeightFromBaseline(true);
     if(typeof setFixedHeightFromVisit==='function')setFixedHeightFromVisit();
-    document.getElementById("Visit_Date").value = v.visitDate || '';
+    document.getElementById("Visit_Date").value = _normalizeDisplayDate(v.visitDate) || '';
+    document.getElementById('Next_Appt').value=_normalizeDisplayDate(v.V_Next_Appt_Set)||'';
     document.getElementById("Visit_Type").value = v.visitType || 'Routine';
     if(typeof restoreVisitServiceFlags==='function')restoreVisitServiceFlags(v);
     // Restore Next Appointment Notes (saved on the visit record)
@@ -9330,6 +9304,7 @@ function editVisit(visitId){
 }
 
 function cancelEditVisit(){
+    if(_visitSaveInFlight)return;
     editingVisitId = null;
     clearVisitForm();
     if(typeof carryForwardVisitMedicationsFromLatestVisit==='function')carryForwardVisitMedicationsFromLatestVisit();
@@ -9386,7 +9361,7 @@ function _setEcgUploadBusy(delta){
     ['submitBtn','visitSaveBtn'].forEach(function(id){
         var button=document.getElementById(id);
         if(!button)return;
-        button.disabled=busy;
+        button.disabled=busy||(typeof _visitSaveInFlight!=='undefined'&&_visitSaveInFlight);
         if(busy)button.setAttribute('title','Please wait for the ECG image upload to finish.');
         else if(button.getAttribute('title')==='Please wait for the ECG image upload to finish.')button.removeAttribute('title');
     });
@@ -10001,10 +9976,13 @@ function clearVisitForm(){
 }
 
 // ===== CHANGE 4: COLLAPSIBLE VISIT HISTORY =====
+var _visitLoadToken=0;
 function loadVisits(patientId){
     if(!patientId)return;
     currentPatientId=patientId;
-    db.collection("patients").doc(patientId).collection("visits").orderBy("visitDate","desc").get().then(function(snapshot){
+    var token=++_visitLoadToken;
+    return db.collection("patients").doc(patientId).collection("visits").orderBy("visitDate","desc").get().then(function(snapshot){
+        if(token!==_visitLoadToken||currentPatientId!==patientId)return;
         visits=[];
         var admissionItems=buildAdmissionHistoryItems(patientId);
         if(snapshot.size===0){
@@ -10046,6 +10024,7 @@ function loadVisits(patientId){
         if(!editingVisitId&&typeof carryForwardVisitOutcomeFields==='function')carryForwardVisitOutcomeFields();
         if(typeof renderOpenPatientAlarms==='function')renderOpenPatientAlarms((PC&&PC[patientId])||{},visits);
     }).catch(function(){
+        if(token!==_visitLoadToken||currentPatientId!==patientId)return;
         if(typeof renderOpenPatientAlarms==='function')renderOpenPatientAlarms((PC&&PC[patientId])||{},[]);
     });
 }
@@ -11481,6 +11460,9 @@ function _clearPatientFormFields(){
 }
 
 function editPt(id){
+    if(_visitSaveInFlight)return;
+    visits=[];
+    var vh=document.getElementById('visitHistory');if(vh)vh.textContent='Loading visits…';
     // Always hide the post-save success panel when navigating to edit a patient
     if(typeof _hideSaveSuccessPanel === 'function') _hideSaveSuccessPanel();
     // Clear all patient-form fields from any previously-edited patient. Without this,
@@ -18158,7 +18140,7 @@ var CFUI = (function () {
   // visit form is cleared/loaded, or a save succeeds. Used to refuse a save that would drop the visit.
   var visitTouched = false;
   function guardVisitSave() {
-    if (!visitTouched || val('Visit_Date')) return true;
+    if (editingVisitId || !visitTouched || val('Visit_Date')) return true;
     var isNew = !currentPatient().id;
     var old = $('popOv'); if (old) old.remove();
     var ov = document.createElement('div'); ov.id = 'popOv'; ov.className = 'modal-overlay';
@@ -19593,7 +19575,7 @@ var CFUI = (function () {
         if (id === 'Visit_Date' || id === 'Visit_Type') return;
         if (!(/^V_/.test(id) || (t.closest && t.closest('.visit-section, #visitMedDoses, .cf-med[data-prefix="V_"]')))) return;
         visitTouched = true;
-        if (val('Visit_Date')) return;
+        if (val('Visit_Date') || editingVisitId) return;
         if (!currentPatient().id) return;
         setVal('Visit_Date', CF.todayIso());
         var vd = $('Visit_Date'); if (vd) vd.dispatchEvent(new Event('change', { bubbles: true }));
