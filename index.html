@@ -8810,6 +8810,20 @@ function _activeVisitPatientId(){
     if(currentPatientId&&editingDocId&&currentPatientId!==editingDocId)throw new Error('Patient record changed. Reopen the intended patient and visit.');
     return editingDocId||currentPatientId;
 }
+// Enumerate value-bearing form controls only. Auto-GDMT hints and other UI
+// elements can share the V_ ID prefix but have no value; Firestore rejects
+// undefined fields and would otherwise discard the entire visit write.
+function _visitFormControls(){
+    return document.querySelectorAll('input[id^="V_"],select[id^="V_"],textarea[id^="V_"]');
+}
+function _collectVisitFormValues(target){
+    _visitFormControls().forEach(function(el){
+        if(!el.id || /^(file|button|submit|reset|image)$/.test(el.type||'') || typeof el.value==='undefined')return;
+        target[el.id]=el.value;
+    });
+    return target;
+}
+
 function savePatient(){
     if(_visitSaveInFlight)return;
     var visitDateValue=(document.getElementById('Visit_Date')||{}).value||'';
@@ -9128,7 +9142,7 @@ function _commitVisitInline(nextAppt){
     if(typeof syncVisitDeviceInfo==='function')syncVisitDeviceInfo();
     if(typeof syncVisitProcedures==='function')syncVisitProcedures();
     if(typeof syncVisitServiceFlags==='function')syncVisitServiceFlags();
-    document.querySelectorAll('[id^="V_"]').forEach(function(el){ if(el.id && el.type!=='file') visitData[el.id] = el.value; });
+    _collectVisitFormValues(visitData);
     if(typeof applyBaselineHeightToVisitData==='function')applyBaselineHeightToVisitData(visitData);
     visitData.visitDate = vDate;
     visitData.visitType = (document.getElementById('Visit_Type')||{}).value || 'Routine';
@@ -9160,7 +9174,7 @@ function _commitNewVisitInline(){
     if(typeof syncVisitDeviceInfo==='function')syncVisitDeviceInfo();
     if(typeof syncVisitProcedures==='function')syncVisitProcedures();
     if(typeof syncVisitServiceFlags==='function')syncVisitServiceFlags();
-    document.querySelectorAll('[id^="V_"]').forEach(function(el){ if(el.id && el.type!=='file') visitData[el.id] = el.value; });
+    _collectVisitFormValues(visitData);
     if(typeof applyBaselineHeightToVisitData==='function')applyBaselineHeightToVisitData(visitData);
     visitData.visitDate = vDate;
     visitData.visitType = (document.getElementById('Visit_Type')||{}).value || 'Routine';
@@ -9209,7 +9223,7 @@ function editVisit(visitId){
     if(!v){showPopup("error","Error","Visit not found.");return;}
     editingVisitId = visitId;
     // Populate all V_* inputs from the visit record
-    document.querySelectorAll('[id^="V_"]').forEach(function(el){
+    _visitFormControls().forEach(function(el){
         if(el.type==='checkbox'){ el.checked = false; }
         else if(el.id && v[el.id] !== undefined) el.value = v[el.id] || '';
         else if(el.id){ if(el.tagName==='SELECT') el.selectedIndex = 0; else el.value = ''; }
@@ -9934,7 +9948,7 @@ function updateVisitComorbiditiesVisibility(){
 }
 
 function clearVisitForm(){
-    document.querySelectorAll('[id^="V_"]').forEach(function(el){if(el.tagName==='SELECT'){el.selectedIndex=0;}else if(el.type==='checkbox'){el.checked=false;}else{el.value="";}});
+    _visitFormControls().forEach(function(el){if(el.tagName==='SELECT'){el.selectedIndex=0;}else if(el.type==='checkbox'){el.checked=false;}else{el.value="";}});
     document.getElementById("Visit_Date").value="";document.getElementById("Next_Appt").value="";document.getElementById("Visit_Type").value="Routine";
     var _napt=document.getElementById("Next_Appt_Notes");if(_napt)_napt.value="";
     var _nacl=document.getElementById("Next_Appt_Clinic");if(_nacl)_nacl.value="";if(window.cfApptClinicHint)cfApptClinicHint();
@@ -18129,7 +18143,7 @@ var CFUI = (function () {
   // ------------------------------------------------------------------
   function formVisit() {
     var v = { id: '__form', visitDate: val('Visit_Date') || CF.todayIso(), visitType: val('Visit_Type') || 'Visit' };
-    document.querySelectorAll('[id^="V_"]').forEach(function (el) { if (el.id && el.type !== 'file') v[el.id] = el.value; });
+    _collectVisitFormValues(v);
     return v;
   }
   function currentPatient() {
